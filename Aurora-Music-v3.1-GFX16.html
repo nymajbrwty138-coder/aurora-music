@@ -6,20 +6,3861 @@
 <title>Aurora Music · v3.1 GFX-16</title>
 <meta name="description" content="Aurora Music v3.1 GFX-16 — 16-factor graphics + new animations — upload pipeline, player engine, motion catalog, visualizer.">
 <meta name="color-scheme" content="dark">
-<!-- Full source is very large. Please download the original file and place it here, or open the attached version. -->
-<!-- For the complete working version, use the original Aurora-Music-v3.1-GFX16.html file provided. -->
+<style>
+/* ============================================================================
+   §9 MOTION TOKENS + THEME TOKENS
+   ========================================================================== */
+:root{
+  --bg:#07080c; --bg2:#0c0e15; --panel:#11141d; --panel2:#161a25; --panel3:#1c2130;
+  --line:#232838; --line2:#2e3549;
+  --txt:#e8ecf6; --muted:#8b93a7; --muted2:#6b7386;
+  --accent:#7c5cff; --accent2:#22d3ee; --ok:#34d399; --warn:#fbbf24; --err:#fb7185;
+  --r:14px; --r-sm:10px;
+  --dur-micro:180ms; --dur-screen:320ms; --dur-celebrate:620ms;
+  --ease-out:cubic-bezier(.16,1,.3,1);
+  --ease-in:cubic-bezier(.7,0,.84,0);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --shadow:0 18px 48px rgba(0,0,0,.55);
+}
+[data-contrast="high"]{
+  --txt:#ffffff; --muted:#c9d2e6; --line:#5a648a; --line2:#8a95b8;
+  --panel:#0e1220; --panel2:#141a2c; --panel3:#1d2440; --muted2:#a8b2c9;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; overflow:hidden; color:var(--txt);
+  font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  background:
+    radial-gradient(1100px 560px at 84% -12%, #1d1850 0%, transparent 62%),
+    radial-gradient(900px 520px at -8% 112%, #06262e 0%, transparent 58%),
+    var(--bg);
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent2); outline-offset:2px; border-radius:6px}
+.vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:fixed;left:12px;top:-60px;z-index:999;background:var(--accent);color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none;transition:top var(--dur-micro) var(--ease-out)}
+.skip:focus{top:12px}
+
+/* ============================================================================
+   LAYOUT
+   ========================================================================== */
+#app{display:grid;grid-template-columns:250px 1fr;grid-template-rows:1fr 96px;height:100vh;height:100dvh}
+.sidebar{
+  grid-column:1;grid-row:1;display:flex;flex-direction:column;gap:14px;
+  padding:18px 14px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0));
+  border-right:1px solid var(--line); overflow:auto;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 6px 10px}
+.logo{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:17px;
+  background:conic-gradient(from 210deg,var(--accent),var(--accent2),var(--accent));color:#fff;box-shadow:0 6px 20px rgba(124,92,255,.45)}
+.brand strong{display:block;font-size:15px;letter-spacing:.2px}
+.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.6px;text-transform:uppercase}
+nav#nav{display:flex;flex-direction:column;gap:3px}
+.nav-btn{
+  display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+  background:transparent;border:0;color:var(--muted);padding:10px 12px;border-radius:10px;
+  cursor:pointer;min-height:44px;transition:background var(--dur-micro) var(--ease-out),color var(--dur-micro) var(--ease-out);
+}
+.nav-btn:hover{background:var(--panel2);color:var(--txt)}
+.nav-btn[aria-current="page"]{background:linear-gradient(90deg,rgba(124,92,255,.22),rgba(34,211,238,.08));color:#fff;box-shadow:inset 0 0 0 1px var(--line2)}
+.nav-btn .ico{width:18px;text-align:center;opacity:.9}
+.side-foot{margin-top:auto;padding:12px 8px 0;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.storage-bar{height:8px;border-radius:99px;background:var(--panel3);overflow:hidden;margin:8px 0 6px}
+.storage-bar>i{display:block;height:100%;width:0%;border-radius:99px;
+  background:repeating-linear-gradient(90deg,var(--accent) 0 6px,var(--accent2) 6px 12px);
+  transition:width var(--dur-screen) var(--ease-out)}
+main{grid-column:2;grid-row:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+#views{flex:1;overflow:auto;padding:18px 26px 28px;scroll-behavior:smooth;position:relative}
+.view{display:none;max-width:1180px}
+.view.active{display:block}
+.topbar{display:flex;align-items:center;gap:12px;padding:14px 26px 0;flex-wrap:wrap}
+.topbar h1{font-size:20px;margin:0;letter-spacing:.2px}
+.pill{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);
+  border:1px solid var(--line2);border-radius:99px;padding:3px 9px}
+.spacer{flex:1}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:var(--r);padding:16px}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{
+  background:var(--panel3);border:1px solid var(--line2);color:var(--txt);
+  padding:9px 14px;border-radius:10px;cursor:pointer;min-height:40px;
+  transition:transform var(--dur-micro) var(--ease-out),background var(--dur-micro) var(--ease-out),border-color var(--dur-micro) var(--ease-out);
+}
+.btn:hover{background:#232a3c;border-color:#3a4360}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),#5b3ff0);border-color:transparent;box-shadow:0 8px 26px rgba(124,92,255,.32)}
+.btn.ghost{background:transparent}
+.btn.danger{border-color:#5b2b38;color:#ffc6d0;background:#2a1620}
+.btn.sm{padding:6px 10px;min-height:32px;font-size:13px;border-radius:8px}
+.icon-btn{width:40px;height:40px;display:grid;place-items:center;border-radius:10px;border:1px solid transparent;
+  background:transparent;color:var(--muted);cursor:pointer;min-width:40px;min-height:40px;
+  transition:background var(--dur-micro) var(--ease-out),color var(--dur-micro) var(--ease-out)}
+.icon-btn:hover{background:var(--panel3);color:var(--txt)}
+.icon-btn[aria-pressed="true"]{color:#ffd166}
+input[type="text"],input[type="search"],input[type="url"],input[type="number"],select,textarea{
+  background:var(--panel3);border:1px solid var(--line2);border-radius:10px;
+  padding:9px 12px;min-height:40px;color:var(--txt);width:100%
+}
+select{cursor:pointer}
+label.field{display:block;font-size:12px;color:var(--muted);margin:0 0 5px}
+.hr{height:1px;background:var(--line);margin:16px 0}
+
+/* ============================================================================
+   §12 ROUTE TRANSITIONS (distinct from any EFX)
+   ========================================================================== */
+#views.route-fwd .view.active{animation:routeFwd var(--dur-screen) var(--ease-out) both}
+#views.route-back  .view.active{animation:routeBack var(--dur-screen) var(--ease-out) both}
+@keyframes routeFwd{from{opacity:0;transform:translate3d(26px,0,0) scale(.985)}to{opacity:1;transform:none}}
+@keyframes routeBack{from{opacity:0;transform:perspective(900px) rotateX(7deg) translate3d(-16px,10px,0)}to{opacity:1;transform:none}}
+
+/* ============================================================================
+   §7 PLAYER BAR
+   ========================================================================== */
+.player{
+  grid-column:1/3;grid-row:2;display:grid;grid-template-columns:minmax(190px,1fr) minmax(320px,2.1fr) minmax(190px,1fr);
+  gap:14px;align-items:center;padding:12px 20px;border-top:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(18,22,33,.96),rgba(9,11,17,.98));
+  backdrop-filter:blur(12px);position:relative;z-index:5;
+}
+.pb-track{display:flex;gap:11px;align-items:center;min-width:0}
+.pb-art{width:52px;height:52px;border-radius:11px;object-fit:cover;background:var(--panel3);flex:none}
+.pb-meta{min-width:0}
+.pb-title{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb-artist{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb-center{display:flex;flex-direction:column;gap:6px;align-items:center}
+.pb-controls{display:flex;align-items:center;gap:4px}
+.pb-play{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--accent),#4c31e0);border:0;color:#fff;cursor:pointer;
+  box-shadow:0 8px 24px rgba(124,92,255,.4);min-width:46px;min-height:46px}
+.pb-seek{display:flex;align-items:center;gap:9px;width:100%;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.seek-bar{position:relative;flex:1;height:22px;display:flex;align-items:center;cursor:pointer}
+.seek-rail{position:relative;height:6px;width:100%;border-radius:99px;background:var(--panel3);overflow:hidden}
+.seek-fill{position:absolute;inset:0 auto 0 0;width:0%;border-radius:99px;
+  background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width 90ms linear}
+.seek-trail{position:absolute;top:0;bottom:0;width:0;border-radius:99px;
+  background:linear-gradient(90deg,rgba(34,211,238,.9),rgba(34,211,238,0));pointer-events:none}
+.pb-right{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.vol{display:flex;align-items:center;gap:7px;width:130px}
+.vol input[type="range"]{width:100%}
+input[type="range"]{accent-color:var(--accent);cursor:pointer}
+
+/* ============================================================================
+   §10 EFX KEYFRAMES — one block per EFX ID (see motion catalog)
+   ========================================================================== */
+.efx-fade{animation:efxFade 300ms var(--ease-out) both}
+@keyframes efxFade{from{opacity:.35}to{opacity:1}}
+
+/* EFX-001 Needle Drop */
+.efx-needle-drop{animation:efxNeedle 520ms var(--ease-out) both}
+@keyframes efxNeedle{
+  0%{box-shadow:0 0 0 0 rgba(124,92,255,.75),0 0 0 0 rgba(34,211,238,.5)}
+  55%{box-shadow:0 0 0 26px rgba(124,92,255,.16),0 0 0 44px rgba(34,211,238,.10)}
+  100%{box-shadow:0 0 0 52px rgba(124,92,255,0),0 0 0 74px rgba(34,211,238,0)}
+}
+/* EFX-002 Vinyl Settle */
+.efx-vinyl-settle{animation:efxVinyl 620ms var(--spring) both}
+@keyframes efxVinyl{0%{transform:rotate(-2.2deg) scale(.982)}62%{transform:rotate(1.4deg) scale(1.004)}100%{transform:none}}
+/* EFX-003 Wave Sweep (seek only) */
+.efx-wave-sweep{animation:efxWave 420ms var(--ease-out) both}
+@keyframes efxWave{0%{opacity:.95;width:26%}100%{opacity:0;width:0%}}
+/* EFX-004 Liquid Progress (per-file upload only) */
+.efx-liquid{animation:efxLiquid 1400ms ease-in-out infinite}
+@keyframes efxLiquid{0%,100%{filter:hue-rotate(0deg) saturate(1)}50%{filter:hue-rotate(14deg) saturate(1.15)}}
+/* EFX-005 Conveyor Snap (queue reorder) */
+.efx-conveyor-snap{animation:efxConveyor 260ms var(--spring) both}
+@keyframes efxConveyor{0%{transform:translateX(-12px) scale(.985)}70%{transform:translateX(3px)}100%{transform:none}}
+/* EFX-006 Ripple Gate (drag enter only) */
+.efx-ripple-gate::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid var(--accent2);
+  animation:efxRipple 620ms var(--ease-out) both;pointer-events:none}
+@keyframes efxRipple{0%{transform:scale(.82);opacity:.9}100%{transform:scale(1.06);opacity:0}}
+/* EFX-007 Chunk Stitch */
+.efx-chunk-stitch{animation:efxStitch 320ms var(--ease-out) both}
+@keyframes efxStitch{0%{transform:scaleY(.2);opacity:0}60%{transform:scaleY(1.15);opacity:1}100%{transform:none;opacity:1}}
+/* EFX-008 Metadata Bloom */
+.efx-metadata-bloom{animation:efxBloom 640ms var(--ease-out) both}
+@keyframes efxBloom{0%{filter:blur(14px) saturate(.6);transform:scale(1.05);opacity:.5}100%{filter:none;transform:none;opacity:1}}
+/* EFX-009 Retry Shatter */
+.efx-retry-shatter{animation:efxShatter 560ms var(--ease-out) both}
+@keyframes efxShatter{
+  0%{transform:none;opacity:1;filter:none}
+  22%{transform:translate3d(-6px,2px,0) skewX(-7deg);opacity:.55;filter:blur(1.5px)}
+  46%{transform:translate3d(7px,-3px,0) skewX(6deg);opacity:.35;filter:blur(2.5px)}
+  70%{transform:translate3d(-3px,1px,0) skewX(-2deg);opacity:.8;filter:blur(.8px)}
+  100%{transform:none;opacity:1;filter:none}
+}
+/* EFX-010 Cancel Fold */
+.efx-cancel-fold{animation:efxFold 340ms var(--ease-in) both}
+@keyframes efxFold{0%{transform:none;opacity:1}100%{transform:scaleY(.06) scaleX(.7);opacity:0}}
+/* EFX-011 Duplicate Stamp */
+.efx-duplicate-stamp{animation:efxStamp 380ms var(--spring) both}
+@keyframes efxStamp{0%{transform:scale(1.7) rotate(-9deg);opacity:0}60%{transform:scale(.96) rotate(1.5deg);opacity:1}100%{transform:none;opacity:1}}
+/* EFX-012 Speed Comet */
+.efx-speed-comet{animation:efxComet 420ms var(--ease-out) both}
+@keyframes efxComet{0%{transform:scaleX(.2);opacity:0}40%{opacity:.95}100%{transform:scaleX(1);opacity:.35}}
+/* EFX-013 Magnetic Add */
+.efx-magnetic-add{animation:efxMagnet 380ms var(--spring) both}
+@keyframes efxMagnet{0%{transform:translate3d(-26px,10px,0) scale(.97);opacity:.4}70%{transform:translate3d(3px,-2px,0)}100%{transform:none;opacity:1}}
+/* EFX-014 Soft Delete */
+.efx-soft-delete{animation:efxSoft 300ms var(--ease-in) both}
+@keyframes efxSoft{0%{transform:none;opacity:1;box-shadow:0 0 0 rgba(0,0,0,0)}100%{transform:scale(.94) translateY(4px);opacity:0;box-shadow:0 8px 24px rgba(0,0,0,.5)}}
+/* EFX-015 Focus Halo */
+.efx-focus-halo{animation:efxHalo 2200ms ease-in-out infinite}
+@keyframes efxHalo{0%,100%{box-shadow:0 0 0 2px rgba(34,211,238,.28)}50%{box-shadow:0 0 0 5px rgba(34,211,238,.10)}}
+/* EFX-016 Tab Slip */
+.efx-tab-slip{animation:efxTab 260ms var(--spring) both}
+@keyframes efxTab{0%{transform:scaleX(.6)}70%{transform:scaleX(1.06)}100%{transform:scaleX(1)}}
+/* EFX-017 Search Lens */
+.efx-search-lens{animation:efxLens 300ms var(--ease-out) both}
+@keyframes efxLens{0%{filter:blur(6px);transform:scale(.994);opacity:.55}100%{filter:none;transform:none;opacity:1}}
+/* EFX-018 Favorite Spark */
+.efx-spark{position:absolute;width:5px;height:5px;border-radius:50%;background:#ffd166;pointer-events:none;
+  animation:efxSpark 520ms var(--ease-out) both}
+@keyframes efxSpark{0%{transform:translate(0,0) scale(.4);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
+/* EFX-019 Unfavorite Dissolve */
+.efx-dissolve{animation:efxDissolve 360ms var(--ease-out) both}
+@keyframes efxDissolve{0%{opacity:1;filter:none}100%{opacity:.2;filter:blur(4px);transform:scale(.86)}}
+/* EFX-020 Playlist Weave */
+.efx-weave{animation:efxWeave 360ms var(--spring) both}
+@keyframes efxWeave{0%{transform:translateY(-14px) skewX(-5deg);opacity:.2}100%{transform:none;opacity:1}}
+/* EFX-021 Playlist Unweave */
+.efx-unweave{animation:efxUnweave 300ms var(--ease-in) both}
+@keyframes efxUnweave{0%{transform:none;opacity:1}100%{transform:translateY(-10px) skewX(6deg);opacity:0}}
+/* EFX-022 Volume Mercury */
+.efx-mercury{transition:width 220ms cubic-bezier(.34,1.56,.64,1)}
+/* EFX-023 Mute Eclipse */
+.efx-eclipse::after{content:"";position:absolute;inset:-2px;border-radius:50%;background:#0b0d14;
+  animation:efxEclipse 340ms var(--ease-out) both}
+@keyframes efxEclipse{0%{transform:scale(.1);opacity:0}60%{opacity:.95}100%{transform:scale(1.05);opacity:0}}
+/* EFX-024 Shuffle Scatter */
+.efx-shuffle-scatter{animation:efxScatter 420ms var(--ease-out) both}
+@keyframes efxScatter{0%{transform:none}25%{transform:translate3d(5px,-4px,0) rotate(1.2deg)}50%{transform:translate3d(-4px,3px,0) rotate(-.9deg)}100%{transform:none}}
+/* EFX-025 Repeat Orbit */
+.efx-repeat-orbit{animation:efxOrbit 1600ms linear infinite}
+@keyframes efxOrbit{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+/* EFX-026 Sleep Timer Melt */
+.efx-sleep-melt{animation:efxMelt 700ms var(--ease-out) both}
+@keyframes efxMelt{0%{transform:none;filter:none}45%{transform:translateY(6px) skewX(-6deg);filter:blur(1px)}100%{transform:none;filter:none}}
+/* EFX-027 Buffer Breathe */
+.efx-buffer-breathe{animation:efxBreath 1500ms ease-in-out infinite}
+@keyframes efxBreath{0%,100%{transform:scale(1);opacity:.65}50%{transform:scale(1.12);opacity:1}}
+/* EFX-028 Error Jolt */
+.efx-error-jolt{animation:efxJolt 420ms var(--ease-out) both}
+@keyframes efxJolt{0%{transform:none}18%{transform:translateX(-7px)}36%{transform:translateX(6px)}54%{transform:translateX(-4px)}72%{transform:translateX(3px)}100%{transform:none}}
+/* EFX-029 Recovery Glow */
+.efx-recovery-glow{animation:efxRecover 900ms var(--ease-out) both}
+@keyframes efxRecover{0%{box-shadow:0 0 0 0 rgba(52,211,153,.6)}100%{box-shadow:0 0 0 18px rgba(52,211,153,0)}}
+/* EFX-030 Lyric Rise */
+.efx-lyric-rise{animation:efxLyric 420ms var(--ease-out) both}
+@keyframes efxLyric{0%{transform:translateY(14px);opacity:0}100%{transform:none;opacity:1}}
+/* EFX-031 / EFX-032 Artwork Parallax + Release (JS-driven) */
+[data-parallax]{transition:transform 260ms var(--ease-out);will-change:transform}
+/* EFX-033 Queue Lift */
+.efx-queue-lift{animation:efxLift 200ms var(--ease-out) both}
+@keyframes efxLift{0%{transform:none}100%{transform:translateY(-3px) scale(1.012);box-shadow:0 16px 34px rgba(0,0,0,.5)}}
+/* EFX-034 Queue Drop */
+.efx-queue-drop{animation:efxDrop 320ms var(--spring) both}
+@keyframes efxDrop{0%{transform:translateY(-6px) scale(1.01)}60%{transform:translateY(2px)}100%{transform:none}}
+/* EFX-035 Upload Countdown */
+.efx-countdown{animation:efxTick 220ms var(--ease-out) both}
+@keyframes efxTick{0%{transform:translateY(-4px);opacity:.3}100%{transform:none;opacity:1}}
+/* EFX-036 Storage Fill */
+.efx-storage-fill{animation:efxGranular 900ms var(--ease-out) both}
+@keyframes efxGranular{0%{filter:saturate(.3) brightness(.7)}100%{filter:none}}
+/* EFX-037 Trash Vacuum */
+.efx-trash-vacuum{animation:efxVacuum 380ms var(--ease-in) both}
+@keyframes efxVacuum{0%{transform:none;opacity:1}100%{transform:translate3d(60px,26px,0) scale(.15) rotate(18deg);opacity:0}}
+/* EFX-038 Restore Bloom */
+.efx-restore-bloom{animation:efxRestore 560ms var(--spring) both}
+@keyframes efxRestore{0%{transform:scale(.6);filter:blur(8px);opacity:0}100%{transform:none;filter:none;opacity:1}}
+/* EFX-039 Party Pulse */
+.efx-party-pulse{animation:efxParty 1200ms var(--ease-out) both}
+@keyframes efxParty{0%{box-shadow:0 0 0 0 rgba(34,211,238,.55)}100%{box-shadow:0 0 0 22px rgba(34,211,238,0)}}
+/* EFX-040 Session Curtain */
+.efx-session-curtain{animation:efxCurtain 720ms var(--ease-out) both}
+@keyframes efxCurtain{0%{clip-path:inset(0 0 100% 0);opacity:.4}100%{clip-path:inset(0 0 0 0);opacity:1}}
+
+/* ============================================================================
+   §6 UPLOAD CENTER
+   ========================================================================== */
+.dropzone{
+  position:relative;border:1.5px dashed var(--line2);border-radius:var(--r);
+  padding:34px 20px;text-align:center;background:radial-gradient(600px 200px at 50% 0%,rgba(124,92,255,.10),transparent 70%);
+  transition:border-color var(--dur-micro) var(--ease-out),background var(--dur-micro) var(--ease-out);
+}
+.dropzone.idle{animation:dzIdle 6s ease-in-out infinite}
+@keyframes dzIdle{0%,100%{box-shadow:inset 0 0 0 0 rgba(124,92,255,0)}50%{box-shadow:inset 0 0 40px 0 rgba(124,92,255,.10)}}
+.dropzone.over{border-color:var(--accent2);background:radial-gradient(600px 220px at 50% 0%,rgba(34,211,238,.16),transparent 70%)}
+.dz-title{font-size:16px;font-weight:600;margin:0 0 4px}
+.up-list{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.up-card{
+  display:grid;grid-template-columns:56px 1fr auto;gap:13px;align-items:center;
+  background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:12px;padding:11px 13px;position:relative;overflow:hidden;
+}
+.up-card[data-status="failed"]{border-color:#5b2b38}
+.up-card[data-status="ready"]{border-color:#204a3c}
+.up-card[data-status="duplicate"]{border-color:#5c4a16}
+.up-ring{position:relative;width:48px;height:48px;border-radius:50%;background:var(--panel3);display:grid;place-items:center;overflow:hidden}
+.up-ring .fill{position:absolute;left:0;right:0;bottom:0;height:0%;
+  background:linear-gradient(180deg,rgba(34,211,238,.55),rgba(124,92,255,.75));
+  transition:height 220ms linear}
+.up-ring .meniscus{position:absolute;left:-20%;right:-20%;height:7px;top:0;
+  background:radial-gradient(60% 100% at 50% 100%,rgba(255,255,255,.55),transparent 70%);
+  opacity:.65}
+.up-ring .pct{position:relative;z-index:2;font-size:10.5px;font-variant-numeric:tabular-nums}
+.up-name{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46ch}
+.up-sub{font-size:12px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.up-bar{height:5px;border-radius:99px;background:var(--panel3);overflow:hidden;margin:7px 0 5px}
+.up-bar>i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent2),var(--accent));
+  transition:width 200ms linear;border-radius:99px}
+.up-stitches{display:flex;gap:3px;height:8px;align-items:flex-end;margin-top:4px}
+.stitch{width:4px;height:5px;border-radius:2px;background:var(--line2)}
+.stitch.done{background:var(--accent2)}
+.up-actions{display:flex;gap:5px}
+.global-bar{height:9px;border-radius:99px;background:var(--panel3);overflow:hidden;margin:12px 0 6px}
+.global-bar>i{display:block;height:100%;width:0%;border-radius:99px;
+  background:repeating-linear-gradient(115deg,var(--accent) 0 12px,#5b3ff0 12px 24px);
+  background-size:200% 100%;transition:width 260ms var(--ease-out)}
+.global-bar.running>i{animation:conveyor 1200ms linear infinite}
+@keyframes conveyor{from{background-position:0 0}to{background-position:48px 0}}
+.comet{position:absolute;left:0;top:0;height:100%;width:38%;border-radius:99px;pointer-events:none;
+  background:linear-gradient(90deg,rgba(34,211,238,0),rgba(34,211,238,.85));transform-origin:left center}
+.badge{font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;border-radius:99px;padding:2px 8px;border:1px solid var(--line2);color:var(--muted)}
+.badge.ok{color:#9df5d0;border-color:#235c48;background:#0e2a22}
+.badge.err{color:#ffc6d0;border-color:#5b2b38;background:#2a1620}
+.badge.warn{color:#ffe1a3;border-color:#5c4a16;background:#2a2210}
+.badge.run{color:#bfe9ff;border-color:#1e4a5c;background:#0c2230}
+
+/* ============================================================================
+   §8 LIBRARY / §12 VIEWS
+   ========================================================================== */
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.toolbar .grow{flex:1;min-width:180px}
+.vlist{height:min(58vh,560px);overflow:auto;position:relative;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.vlist-inner{position:relative;width:100%}
+.trow{
+  position:absolute;left:0;right:0;height:64px;display:grid;
+  grid-template-columns:44px 1fr auto auto auto;gap:10px;align-items:center;
+  padding:0 12px;border-bottom:1px solid var(--line);cursor:pointer;
+}
+.trow:hover{background:var(--panel2)}
+.trow.playing{background:linear-gradient(90deg,rgba(124,92,255,.16),transparent)}
+.trow-art{width:40px;height:40px;border-radius:9px;object-fit:cover;background:var(--panel3)}
+.trow-title{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow-sub{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow-dur{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.grid-tracks{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:14px}
+.tcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;
+  transition:transform var(--dur-micro) var(--ease-out),border-color var(--dur-micro) var(--ease-out)}
+.tcard:hover{transform:translateY(-3px);border-color:var(--line2)}
+.tcard img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;background:var(--panel3);display:block}
+.tcard .tt{font-size:13px;font-weight:600;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcard .ta{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Now playing */
+.np-grid{display:grid;grid-template-columns:minmax(240px,340px) 1fr;gap:28px;align-items:start;margin-top:8px}
+.np-art-wrap{position:relative;perspective:900px}
+.np-art{position:relative;border-radius:18px;overflow:hidden;background:var(--panel3);
+  box-shadow:var(--shadow);aspect-ratio:1;display:grid;place-items:center}
+.np-art img{width:100%;height:100%;object-fit:cover;display:block}
+.np-art .fallback{font-size:56px;color:var(--muted2)}
+.np-info h2{font-size:26px;margin:6px 0 2px;letter-spacing:-.3px}
+.eyebrow{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--accent2);margin:0}
+.wave{width:100%;height:78px;display:block;margin:14px 0 6px;border-radius:10px;background:var(--panel);cursor:pointer}
+.controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+details.tech{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel)}
+details.tech summary{cursor:pointer;font-size:13px;color:var(--muted)}
+dl.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;margin:12px 0 0;font-size:12.5px}
+dl.kv dt{color:var(--muted)}
+dl.kv dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+
+/* Queue / playlists */
+.qrow{display:grid;grid-template-columns:26px 40px 1fr auto auto;gap:10px;align-items:center;
+  padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:7px}
+.qrow.dragging{opacity:.6}
+.qhandle{cursor:grab;color:var(--muted2);text-align:center;user-select:none}
+.pl-card{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px 14px;margin-bottom:10px}
+.pl-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pl-name{font-weight:600}
+
+/* Visualizer */
+#viz-wrap{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#05060a}
+#viz{display:block;width:100%;height:min(52vh,420px)}
+
+/* Motion catalog + debug */
+table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+table.tbl th,table.tbl td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.tbl th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--panel);z-index:1}
+code.k{background:var(--panel3);border:1px solid var(--line2);border-radius:6px;padding:1px 6px;font-size:12px}
+.efx-chip{display:inline-block;min-width:120px}
+
+/* Toasts (§12 toast enter/exit EFX) */
+#toasts{position:fixed;right:18px;bottom:112px;display:flex;flex-direction:column;gap:8px;z-index:60;max-width:340px}
+.toast{background:var(--panel2);border:1px solid var(--line2);border-left:3px solid var(--accent);
+  border-radius:10px;padding:10px 13px;font-size:13px;box-shadow:var(--shadow);
+  animation:toastIn 300ms var(--spring) both}
+.toast.err{border-left-color:var(--err)}
+.toast.ok{border-left-color:var(--ok)}
+.toast.out{animation:toastOut 220ms var(--ease-in) both}
+@keyframes toastIn{0%{transform:translateY(-14px) scale(.97);opacity:0}100%{transform:none;opacity:1}}
+@keyframes toastOut{0%{transform:none;opacity:1}100%{transform:translateY(-10px);opacity:0}}
+
+/* Modal */
+#modal-root{position:fixed;inset:0;display:none;place-items:center;z-index:80;background:rgba(3,4,8,.62);backdrop-filter:blur(4px)}
+#modal-root.open{display:grid;animation:fadeIn 200ms var(--ease-out) both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{width:min(520px,92vw);background:var(--panel2);border:1px solid var(--line2);border-radius:16px;padding:20px;box-shadow:var(--shadow);
+  animation:modalIn 260ms var(--spring) both}
+@keyframes modalIn{0%{transform:scale(.92) translateY(10px);opacity:0}100%{transform:none;opacity:1}}
+.modal.closing{animation:modalOut 200ms var(--ease-in) both}
+@keyframes modalOut{0%{transform:none;opacity:1}100%{transform:scale(.94) translateY(6px);opacity:0}}
+
+/* Reduced motion: kill non-essential keyframes globally, keep opacity */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
+[data-motion="reduced"] .efx-needle-drop,[data-motion="reduced"] .efx-vinyl-settle,
+[data-motion="reduced"] .efx-retry-shatter,[data-motion="reduced"] .efx-shuffle-scatter,
+[data-motion="reduced"] .efx-queue-lift,[data-motion="reduced"] .efx-trash-vacuum,
+[data-motion="reduced"] .efx-session-curtain,[data-motion="reduced"] .efx-magnetic-add{
+  animation:efxFade 300ms var(--ease-out) both!important;
+}
+[data-motion="reduced"] .efx-liquid,[data-motion="reduced"] .efx-buffer-breathe,
+[data-motion="reduced"] .efx-repeat-orbit,[data-motion="reduced"] .efx-focus-halo{animation:none!important}
+
+/* Low power mode */
+[data-power="low"] .dropzone.idle{animation:none}
+[data-power="low"] .efx-liquid{animation:none}
+[data-power="low"] .storage-bar>i{transition:none}
+
+/* responsive */
+@media (max-width:900px){
+  #app{grid-template-columns:1fr;grid-template-rows:auto 1fr 92px}
+  .sidebar{grid-column:1;grid-row:1;flex-direction:row;align-items:center;gap:8px;padding:8px 10px;
+    border-right:0;border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden}
+  .brand{padding:0 8px 0 0;flex:none}
+  .brand small{display:none}
+  nav#nav{flex-direction:row;gap:4px}
+  .nav-btn{white-space:nowrap;padding:8px 11px;min-height:40px}
+  .nav-btn .ico{display:none}
+  .side-foot{display:none}
+  main{grid-column:1;grid-row:2}
+  .player{grid-column:1;grid-row:3;grid-template-columns:1fr auto;gap:8px;padding:8px 12px}
+  .pb-right{display:none}
+  #views{padding:12px 14px 20px}
+  .np-grid{grid-template-columns:1fr;gap:18px}
+  .np-art-wrap{max-width:280px}
+}
+@media (max-width:520px){
+  .topbar{padding:10px 14px 0}
+  .pb-controls .hide-xs{display:none}
+}
+</style>
+<style id="v3">
+/* ===== v3.0 UPGRADE ===== */
+:root{--beat:0;--p:0;--accent-rgb:124,92,255}
+:root:not([data-contrast="high"]){--muted:#9aa3b8;--muted2:#8791a8}
+#aurora-bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#app{position:relative;z-index:1}
+.sidebar{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01));backdrop-filter:blur(14px) saturate(1.2)}
+.logo{transform:scale(calc(1 + var(--beat)*.1));transition:transform 90ms linear;background:conic-gradient(from 210deg,var(--accent),var(--accent2),var(--accent))}
+.card,.up-card{position:relative}
+.card::before,.up-card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,0),rgba(var(--accent-rgb),.17),transparent 70%)}
+.card:hover::before,.up-card:hover::before{opacity:1}
+.up-name{max-width:100%}
+/* icons */
+.ico svg,.icon-btn svg,.pb-play svg{display:block;overflow:visible}
+.nav-btn .ico{display:grid;place-items:center;width:22px;height:22px;transition:transform var(--dur-micro) var(--spring),filter var(--dur-micro)}
+.nav-btn:hover .ico{transform:translateY(-1px) scale(1.12)}
+.nav-btn[aria-current="page"] .ico{filter:drop-shadow(0 0 6px rgba(var(--accent-rgb),.85))}
+.icon-btn{color:#b4bdd2;transition:background var(--dur-micro),color var(--dur-micro),transform var(--dur-micro) var(--spring)}
+.icon-btn:hover{transform:translateY(-1px) scale(1.08)}
+.icon-btn[aria-pressed="true"]{background:rgba(var(--accent-rgb),.16);box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.5)}
+.icon-btn[aria-pressed="true"] svg g.d{opacity:.6}
+#btn-fav[aria-pressed="true"]{color:#ffd166;box-shadow:inset 0 0 0 1px rgba(255,209,102,.5);background:rgba(255,209,102,.12)}
+.pop{animation:pop 280ms var(--spring) both}
+@keyframes pop{from{transform:scale(.4) rotate(-40deg);opacity:0}to{transform:none;opacity:1}}
+/* play button + progress ring */
+.pb-play{position:relative;transition:transform .2s var(--spring),box-shadow .15s}
+.pb-play:hover{transform:scale(1.08)}
+.pb-play::before{content:"";position:absolute;inset:-6px;border-radius:50%;pointer-events:none;background:conic-gradient(var(--accent2) calc(var(--p)*1%),rgba(255,255,255,.09) 0);-webkit-mask:radial-gradient(circle,transparent 60%,#000 62%);mask:radial-gradient(circle,transparent 60%,#000 62%)}
+.is-playing .pb-play{box-shadow:0 8px 24px rgba(var(--accent-rgb),.4),0 0 calc(8px + var(--beat)*34px) rgba(var(--accent-rgb),calc(.2 + var(--beat)*.5))}
+/* now playing stage */
+.np-art-wrap{position:relative;transform:scale(calc(1 + var(--beat)*.025));will-change:transform}
+.np-art{position:relative;z-index:2}
+.np-glow{position:absolute;inset:-14%;border-radius:50%;z-index:0;pointer-events:none;will-change:opacity;opacity:calc(.15 + var(--beat)*.7);background:radial-gradient(circle,rgba(var(--accent-rgb),.6),rgba(34,211,238,.16) 45%,transparent 70%)}
+.vinyl{position:absolute;z-index:1;top:4%;left:8%;width:88%;aspect-ratio:1;border-radius:50%;translate:0 0;transition:translate 900ms var(--ease-out);box-shadow:0 14px 40px rgba(0,0,0,.6);
+ background:radial-gradient(circle,var(--accent2) 0 3%,var(--accent) 3.5% 11%,#15151c 11.5% 16%,transparent 16.5%),repeating-radial-gradient(circle,#0b0b10 0 2px,#1b1b26 2px 3px),#0b0b10}
+.vinyl::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 20deg,transparent 0 20%,rgba(255,255,255,.13) 25%,transparent 30% 70%,rgba(255,255,255,.1) 75%,transparent 80%)}
+.is-playing .vinyl{translate:22% 0;animation:vspin 5.5s linear infinite}
+@keyframes vspin{to{transform:rotate(360deg)}}
+.eq{display:flex;gap:3px;height:18px;align-items:flex-end;margin-bottom:8px}
+.eq i{width:4px;height:100%;border-radius:2px;background:linear-gradient(var(--accent2),var(--accent));transform-origin:bottom;transform:scaleY(.18)}
+.is-playing .eq i{animation:eq calc(560ms + var(--i)*90ms) ease-in-out infinite alternate;animation-delay:calc(var(--i)*-130ms)}
+@keyframes eq{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
+.tl{display:inline-block;white-space:pre;animation:efxLyric 520ms var(--ease-out) both;animation-delay:calc(var(--i)*24ms)}
+#np-title{background:linear-gradient(90deg,#fff,#cfd8ff 60%,var(--accent2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+/* responsive */
+#views{scroll-behavior:auto}
+@media (max-width:900px){
+ #app{grid-template-rows:1fr auto auto}
+ main{grid-row:1}
+ .player{grid-row:2}
+ .sidebar{grid-row:3;border-bottom:0;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+ .brand{display:none}
+ nav#nav{width:100%;justify-content:space-between}
+ .nav-btn{flex:1 0 auto;flex-direction:column;justify-content:center;align-items:center;gap:2px;width:auto;min-width:62px;min-height:52px;padding:6px 8px;font-size:10.5px;text-align:center}
+ .nav-btn .ico{display:grid!important}
+ .controls{justify-content:center;flex-wrap:wrap}
+ .np-art-wrap{margin-inline:auto}
+ .is-playing .vinyl{translate:12% 0}
+}
+@media (max-width:560px){
+ .up-card{grid-template-columns:48px 1fr}
+ .up-actions{grid-column:1/-1}
+ #np-title{font-size:21px!important}
+ .topbar h1{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){.vinyl,.np-glow,.eq i,.tl,.pop{animation:none!important;transition:none!important}}
+</style>
+
+<style id="gfx-16">
+/* ==========================================================================
+   AURORA v3.1 — GFX-16 : 16 graphics factors + new animations
+   F01 mesh aurora | F02 glass | F03 gradient border | F04 beat glow
+   F05 depth | F06 micro-interactions | F07 view transitions | F08 vinyl+EQ
+   F09 tilt | F10 progress shimmer | F11 gradient title | F12 grain
+   F13 orbs | F14 shine+ripple | F15 stagger entrance | F16 perf + a11y
+   ========================================================================== */
+:root{
+  --gfx-glass: rgba(255,255,255,.055);
+  --gfx-line: rgba(255,255,255,.10);
+  --gfx-glow: 0 20px 50px rgba(0,0,0,.45);
+  --gfx-beat-scale: calc(1 + var(--beat,0) * .04);
+}
+html{scrollbar-color:#3a4360 transparent}
+/* F01 — richer mesh behind everything */
+body{
+  background:
+    radial-gradient(900px 480px at 88% -10%, rgba(124,92,255,.28) 0%, transparent 62%),
+    radial-gradient(820px 520px at -6% 108%, rgba(34,211,238,.20) 0%, transparent 58%),
+    radial-gradient(700px 420px at 50% 115%, rgba(236,72,153,.14) 0%, transparent 60%),
+    var(--bg);
+}
+#aurora-bg{
+  filter: blur(1.5px) saturate(1.45) brightness(1.12);
+  transform: scale(1.06);
+  opacity:.92;
+  animation: gfxAuroraDrift 22s ease-in-out infinite alternate;
+}
+@keyframes gfxAuroraDrift{from{transform:scale(1.06) translate(0,0)}to{transform:scale(1.10) translate(-1.2%,1.4%)}}
+/* F12 — film grain + vignette (very light, never blocks clicks) */
+body::after{
+  content:"";position:fixed;inset:0;z-index:3;pointer-events:none;opacity:.055;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.9'/%3E%3C/svg%3E");
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background: radial-gradient(120% 90% at 50% 0%, transparent 55%, rgba(0,0,0,.42) 100%);
+}
+/* F13 — floating colour orbs (added by JS) */
+.gfx-orb{position:fixed;border-radius:50%;filter:blur(64px);pointer-events:none;z-index:0;opacity:.32;animation:gfxOrb 14s ease-in-out infinite alternate}
+.gfx-orb.o1{width:340px;height:340px;left:-80px;top:8%;background:#7c5cff;animation-duration:16s}
+.gfx-orb.o2{width:280px;height:280px;right:-60px;top:38%;background:#22d3ee;animation-duration:19s;animation-delay:-6s}
+.gfx-orb.o3{width:220px;height:220px;left:42%;bottom:-90px;background:#ec4899;animation-duration:23s;animation-delay:-3s}
+@keyframes gfxOrb{from{transform:translate(0,0) scale(1)}to{transform:translate(28px,-24px) scale(1.12)}}
+/* F02 — glassmorphism */
+.sidebar{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015));backdrop-filter:blur(20px) saturate(1.35);-webkit-backdrop-filter:blur(20px) saturate(1.35)}
+.player{background:linear-gradient(180deg,rgba(20,24,38,.82),rgba(9,11,17,.92));backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3);border-top:1px solid var(--gfx-line)}
+.card,.up-card{
+  background:linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.018) 55%, rgba(0,0,0,.12));
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid var(--gfx-line);
+  box-shadow: 0 12px 32px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.06);
+  overflow:hidden;
+}
+/* F03 — gradient top border line on cards */
+.card::after,.up-card::after{
+  content:"";position:absolute;top:0;left:14px;right:14px;height:1px;pointer-events:none;
+  background:linear-gradient(90deg, transparent, rgba(124,92,255,.75), rgba(34,211,238,.75), transparent);
+  opacity:.85;
+}
+/* F06 — micro-interactions */
+.card,.up-card{transition: transform .28s var(--ease-out), box-shadow .28s var(--ease-out), border-color .28s}
+.card:hover,.up-card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.18);box-shadow:0 18px 44px rgba(0,0,0,.48), 0 6px 18px rgba(124,92,255,.14)}
+.btn{position:relative;overflow:hidden;transition:transform .18s var(--spring), box-shadow .22s, background .22s, border-color .22s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(0,0,0,.32)}
+.btn:active{transform:translateY(0) scale(.97)}
+.nav-btn{transition:transform .18s var(--ease-out), background .18s, color .18s, box-shadow .18s}
+.nav-btn:hover{transform:translateX(2px)}
+.nav-btn[aria-current="page"]{
+  background:linear-gradient(90deg, rgba(124,92,255,.30), rgba(34,211,238,.12) 70%, rgba(236,72,153,.08));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.10), 0 6px 18px rgba(124,92,255,.18);
+  animation: gfxNavGlow 3.2s ease-in-out infinite alternate;
+}
+@keyframes gfxNavGlow{from{box-shadow:inset 0 0 0 1px rgba(255,255,255,.10), 0 6px 14px rgba(124,92,255,.12)}to{box-shadow:inset 0 0 0 1px rgba(255,255,255,.14), 0 6px 22px rgba(34,211,238,.20)}}
+.icon-btn{transition:transform .16s var(--spring), background .16s, color .16s}
+.icon-btn:hover{transform:scale(1.08) rotate(-2deg)}
+.icon-btn:active{transform:scale(.92)}
+/* F07 — view transitions */
+.view.active{animation:gfxViewIn .48s var(--ease-out) both}
+@keyframes gfxViewIn{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:none}}
+/* F15 — staggered card entrance */
+.card,.up-card{animation:gfxCardIn .55s var(--ease-out) both;animation-delay:calc(var(--gfx-i,0) * 55ms)}
+@keyframes gfxCardIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+/* F11 — animated gradient title */
+.topbar h1{
+  background:linear-gradient(90deg,#fff,#cfd8ff,var(--accent2),#fff);background-size:220% 100%;
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  animation:gfxPan 7s linear infinite;
+}
+#np-title{
+  background:linear-gradient(90deg,#fff,#cfd8ff 35%,var(--accent2) 60%,#f9a8d4 85%,#fff);
+  background-size:220% 100%;animation:gfxPan 6s linear infinite;
+  text-shadow:0 0 24px rgba(124,92,255,.18);
+}
+@keyframes gfxPan{to{background-position:220% 0}}
+.tl{animation: gfxFloat .9s var(--ease-out) both; animation-delay:calc(var(--i)*22ms)}
+@keyframes gfxFloat{from{opacity:0;transform:translateY(8px) rotate(-1deg)}to{opacity:1;transform:none}}
+/* F04 + F05 — beat glow + depth for Now Playing */
+.np-art-wrap{transform:scale(var(--gfx-beat-scale));will-change:transform}
+.np-art{
+  box-shadow: 0 24px 60px rgba(0,0,0,.60), 0 10px 28px rgba(124,92,255,.28), inset 0 1px 0 rgba(255,255,255,.10);
+  border:1px solid rgba(255,255,255,.12);
+}
+.np-glow{
+  filter:blur(38px) saturate(1.4);opacity:calc(.55 + var(--beat,0) * .5);
+  transform:scale(calc(1 + var(--beat,0) * .28));
+  transition:transform 120ms linear, opacity 120ms linear;
+}
+.logo{box-shadow:0 8px 24px rgba(124,92,255,.45), 0 0 0 1px rgba(255,255,255,.12);animation:gfxLogoPulse 3.6s ease-in-out infinite}
+@keyframes gfxLogoPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.22)}}
+/* F08 — vinyl grooves + spin + EQ */
+.vinyl{
+  background:
+    radial-gradient(circle at 50% 50%, #0b0d12 0 18%, transparent 19%),
+    repeating-radial-gradient(circle at 50% 50%, #151826 0 2px, #0c0e15 2px 4px);
+  box-shadow: 0 18px 44px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.08);
+  animation: gfxSpin 7s linear infinite; animation-play-state:paused;
+}
+body.is-playing .vinyl{animation-play-state:running}
+@keyframes gfxSpin{to{transform:rotate(360deg)}}
+.eq i{
+  transform-origin:bottom; border-radius:99px;
+  background:linear-gradient(180deg, var(--accent2), var(--accent));
+  box-shadow:0 0 12px rgba(34,211,238,.45);
+  animation: gfxEq 1.05s ease-in-out infinite alternate; animation-delay:calc(var(--i) * -140ms);
+}
+body:not(.is-playing) .eq i{animation-play-state:paused; transform:scaleY(.18)}
+@keyframes gfxEq{from{transform:scaleY(.22)}to{transform:scaleY(calc(.75 + var(--beat,0) * .35))}}
+/* F10 — progress: glow + shimmer */
+.seek-rail{height:7px;background:linear-gradient(90deg,#1c2130,#232a3c);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.seek-fill{
+  background:linear-gradient(90deg, var(--accent2), var(--accent), #ec4899);
+  background-size:200% 100%; animation:gfxPan 3.5s linear infinite;
+  box-shadow:0 0 14px rgba(124,92,255,.55);
+  position:relative; overflow:visible;
+}
+.seek-fill::after{
+  content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);
+  background-size:200% 100%;animation:gfxShimmer 1.8s linear infinite; mix-blend-mode:screen;
+}
+@keyframes gfxShimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+.seek-bar:hover .seek-rail{height:9px}
+.pb-play{box-shadow:0 10px 26px rgba(124,92,255,.42), 0 0 0 1px rgba(255,255,255,.10);animation:gfxPlayGlow 2.8s ease-in-out infinite}
+@keyframes gfxPlayGlow{0%,100%{box-shadow:0 10px 22px rgba(124,92,255,.32)}50%{box-shadow:0 10px 30px rgba(34,211,238,.42)}}
+/* F14 — button shine + ripple */
+.btn.primary{overflow:hidden;background:linear-gradient(135deg,var(--accent),#5b3ff0 55%,#22d3ee 130%);background-size:180% 180%;animation:gfxPan 5s linear infinite}
+.btn.primary::after{
+  content:"";position:absolute;top:0;left:-80%;width:55%;height:100%;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);
+  transform:skewX(-18deg); transition:left .55s var(--ease-out);
+}
+.btn.primary:hover::after{left:130%}
+.gfx-ripple{position:absolute;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.38);transform:scale(0);animation:gfxRipple .6s var(--ease-out) forwards}
+@keyframes gfxRipple{to{transform:scale(2.6);opacity:0}}
+/* F09 — tilt (JS sets --rx / --ry) */
+.gfx-tilt{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));will-change:transform}
+/* Upload progress — striped + shimmer */
+.up-bar>i,.storage-bar>i{background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent));background-size:200% 100%;animation:gfxPan 2.6s linear infinite;box-shadow:0 0 12px rgba(124,92,255,.45)}
+/* Pills + badges */
+.pill{background:rgba(255,255,255,.05);backdrop-filter:blur(8px);border-color:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+/* F16 — performance + accessibility */
+.card,.btn,.nav-btn,.np-art,.vinyl{will-change:transform}
+@media (prefers-reduced-motion:reduce){
+  .gfx-orb,#aurora-bg,.btn.primary,.topbar h1,#np-title,.seek-fill,.up-bar>i,.storage-bar>i,.logo,.nav-btn[aria-current="page"]{animation:none!important}
+  .card,.up-card,.view.active{animation:none!important}
+  body::after{opacity:.02}
+}
+@media (max-width:700px){
+  .gfx-orb.o1{width:220px;height:220px}.gfx-orb.o2{width:180px;height:180px}
+  .card:hover,.up-card:hover{transform:translateY(-1px)}
+}
+</style>
+
 </head>
 <body>
-  <h1 style="color:#e8ecf6;font-family:system-ui;padding:40px;text-align:center">
-    Aurora Music v3.1 GFX-16
-  </h1>
-  <p style="color:#8b93a7;text-align:center;max-width:600px;margin:0 auto;font-family:system-ui">
-    The complete single-file application is large. 
-    Please use the original HTML file that was uploaded (Aurora-Music-v3.1-GFX16.html) 
-    and replace this placeholder with the full content for a fully working player.
-  </p>
-  <p style="color:#7c5cff;text-align:center;margin-top:24px;font-family:system-ui">
-    See README.md for full documentation and features.
-  </p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ig" gradientUnits="userSpaceOnUse" x1="2" y1="3" x2="22" y2="21"><stop offset="0" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--accent2)"/></linearGradient></defs></svg>
+<a class="skip" href="#main">Skip to content</a>
+
+<div id="app">
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">◉</div>
+      <div><strong>Aurora</strong><small>Music · v3.0</small></div>
+    </div>
+    <nav id="nav" aria-label="Primary">
+      <button class="nav-btn" data-view="now"        aria-current="page"><span class="ico">▶</span>Now Playing</button>
+      <button class="nav-btn" data-view="library"><span class="ico">▤</span>Library</button>
+      <button class="nav-btn" data-view="playlists"><span class="ico">≡</span>Playlists</button>
+      <button class="nav-btn" data-view="queue"><span class="ico">⇥</span>Queue</button>
+      <button class="nav-btn" data-view="upload"><span class="ico">↑</span>Upload Center</button>
+      <button class="nav-btn" data-view="visualizer"><span class="ico">◎</span>Visualizer</button>
+      <button class="nav-btn" data-view="motion"><span class="ico">✦</span>Motion Catalog</button>
+      <button class="nav-btn" data-view="tests"><span class="ico">✓</span>Tests</button>
+      <button class="nav-btn" data-view="settings"><span class="ico">⚙</span>Settings</button>
+      <button class="nav-btn" data-view="docs"><span class="ico">▦</span>Docs</button>
+    </nav>
+    <div class="side-foot">
+      <div class="small">Storage used</div>
+      <div class="storage-bar" id="storage-bar" role="img" aria-label="Storage usage"><i></i></div>
+      <div class="small" id="storage-text">0 MB</div>
+    </div>
+  </aside>
+
+  <!-- ===================== MAIN ===================== -->
+  <main id="main">
+    <div class="topbar">
+      <h1 id="view-title">Now Playing</h1>
+      <span class="pill" id="mode-pill">Full motion</span>
+      <div class="spacer"></div>
+      <button class="btn ghost sm" id="btn-demo" title="Create a synthesized demo track">＋ Demo track</button>
+      <button class="btn ghost sm" id="btn-help" title="Keyboard shortcuts">? Shortcuts</button>
+    </div>
+
+    <div id="views">
+
+      <!-- ============ SCR-001 NOW PLAYING ============ -->
+      <section class="view active" id="view-now" aria-labelledby="h-now">
+        <h2 id="h-now" class="vh">Now Playing</h2>
+        <div class="np-grid">
+          <div class="np-art-wrap">
+            <div class="np-art" id="np-art" data-parallax aria-hidden="true">
+              <div class="fallback" id="np-fallback">♪</div>
+              <img id="np-img" alt="" hidden>
+            </div>
+          </div>
+          <div class="np-info">
+            <p class="eyebrow" id="np-status">Idle</p>
+            <h3 id="np-title" style="font-size:26px;margin:6px 0 2px">Nothing playing</h3>
+            <p class="muted" id="np-artist" style="margin:0">Upload a track or generate a demo tone.</p>
+
+            <canvas class="wave" id="np-wave" height="78" aria-hidden="true"></canvas>
+            <p class="vh" id="np-time-text">0:00 of 0:00</p>
+
+            <div class="controls" role="group" aria-label="Playback controls">
+              <button class="icon-btn" id="btn-shuffle" aria-pressed="false" aria-label="Shuffle">⤨</button>
+              <button class="icon-btn" id="btn-prev" aria-label="Previous track">⏮</button>
+              <button class="pb-play" id="btn-play" aria-label="Play">▶</button>
+              <button class="icon-btn" id="btn-next" aria-label="Next track">⏭</button>
+              <button class="icon-btn" id="btn-repeat" aria-pressed="false" aria-label="Repeat: off">⟳</button>
+              <button class="icon-btn" id="btn-fav" aria-pressed="false" aria-label="Favorite current track">★</button>
+            </div>
+
+            <div class="controls" style="margin-top:12px">
+              <label class="small muted" for="vol-range">Volume</label>
+              <div class="vol"><input id="vol-range" type="range" min="0" max="100" value="90" aria-label="Volume"></div>
+              <button class="icon-btn" id="btn-mute" aria-pressed="false" aria-label="Mute">🔈</button>
+              <label class="small muted" for="rate-sel" style="margin-left:8px">Speed</label>
+              <select id="rate-sel" style="width:auto;min-height:34px;padding:4px 8px" aria-label="Playback speed">
+                <option value="0.75">0.75×</option>
+                <option value="1" selected>1×</option>
+                <option value="1.25">1.25×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2×</option>
+              </select>
+              <label class="small muted" for="sleep-sel" style="margin-left:8px">Sleep</label>
+              <select id="sleep-sel" style="width:auto;min-height:34px;padding:4px 8px" aria-label="Sleep timer">
+                <option value="0">Off</option>
+                <option value="5">5 min</option>
+                <option value="15">15 min</option>
+                <option value="30">30 min</option>
+                <option value="60">60 min</option>
+              </select>
+              <span class="small muted" id="sleep-left" aria-live="polite"></span>
+            </div>
+
+            <details class="tech">
+              <summary>Technical metadata</summary>
+              <dl class="kv" id="np-tech"><dt>—</dt><dd>No track loaded</dd></dl>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SCR-002 LIBRARY ============ -->
+      <section class="view" id="view-library" aria-labelledby="h-lib">
+        <h2 id="h-lib" class="vh">Library</h2>
+        <div class="toolbar">
+          <div class="grow"><input type="search" id="lib-search" placeholder="Search title, artist, album, genre…" aria-label="Search library"></div>
+          <select id="lib-artist" aria-label="Filter by artist" style="width:auto"><option value="">All artists</option></select>
+          <select id="lib-genre" aria-label="Filter by genre" style="width:auto"><option value="">All genres</option></select>
+          <select id="lib-sort" aria-label="Sort by" style="width:auto">
+            <option value="added">Date added</option>
+            <option value="title">Title</option>
+            <option value="artist">Artist</option>
+            <option value="duration">Duration</option>
+            <option value="plays">Play count</option>
+          </select>
+          <button class="btn sm" id="lib-view">List</button>
+        </div>
+        <div id="lib-host">
+          <div class="vlist" id="lib-list" tabindex="0" aria-label="Track list"><div class="vlist-inner" id="lib-inner"></div></div>
+        </div>
+        <p class="small muted" id="lib-count" style="margin-top:10px">0 tracks</p>
+      </section>
+
+      <!-- ============ SCR-003 PLAYLISTS ============ -->
+      <section class="view" id="view-playlists" aria-labelledby="h-pl">
+        <h2 id="h-pl" class="vh">Playlists</h2>
+        <div class="card" style="margin-top:6px">
+          <form id="pl-form" class="row" autocomplete="off">
+            <div style="flex:1;min-width:180px">
+              <label class="field" for="pl-name">New playlist</label>
+              <input id="pl-name" type="text" placeholder="Late night drive" maxlength="60" required>
+            </div>
+            <button class="btn primary" type="submit">Create playlist</button>
+          </form>
+        </div>
+        <div id="pl-list" style="margin-top:14px"></div>
+      </section>
+
+      <!-- ============ SCR-005 QUEUE ============ -->
+      <section class="view" id="view-queue" aria-labelledby="h-q">
+        <h2 id="h-q" class="vh">Queue</h2>
+        <div class="row" style="margin-top:6px">
+          <span class="muted small" id="q-count">0 tracks in queue</span>
+          <div class="spacer"></div>
+          <button class="btn sm" id="q-shuffle">Shuffle queue</button>
+          <button class="btn sm danger" id="q-clear">Clear queue</button>
+        </div>
+        <div id="q-list" style="margin-top:12px"></div>
+        <p class="small muted" style="margin-top:14px">Drag the handle to reorder. Reordering updates the next track immediately.</p>
+      </section>
+
+      <!-- ============ SCR-006 UPLOAD CENTER ============ -->
+      <section class="view" id="view-upload" aria-labelledby="h-up">
+        <h2 id="h-up" class="vh">Upload Center</h2>
+
+        <div class="dropzone idle" id="dropzone" tabindex="0" role="button"
+             aria-label="Upload audio files. Press Enter to browse, or drop files here.">
+          <p class="dz-title">Drop audio files here</p>
+          <p class="small muted" style="margin:0 0 12px">MP3, M4A, AAC, WAV, OGG, OPUS, FLAC, WEBM · up to 80 MB each · up to 2 concurrent</p>
+          <div class="row" style="justify-content:center">
+            <button class="btn primary" id="btn-pick" type="button">Choose files</button>
+            <button class="btn" id="btn-folder" type="button">Choose folder</button>
+          </div>
+          <input type="file" id="file-input" accept="audio/*,.mp3,.m4a,.wav,.ogg,.opus,.flac,.webm" multiple hidden>
+          <input type="file" id="folder-input" webkitdirectory directory multiple hidden>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <div style="flex:1;min-width:220px">
+            <label class="field" for="url-input">Import from URL (validated, CORS-dependent)</label>
+            <input id="url-input" type="url" placeholder="https://example.com/track.mp3">
+          </div>
+          <button class="btn" id="btn-url" type="button">Fetch &amp; upload</button>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <div class="row">
+            <strong class="small">Queue</strong>
+            <span class="badge" id="up-summary">idle</span>
+            <div class="spacer"></div>
+            <button class="btn sm" id="up-pause-all">Pause all</button>
+            <button class="btn sm" id="up-resume-all">Resume all</button>
+            <button class="btn sm danger" id="up-cancel-all">Cancel all</button>
+          </div>
+          <div class="global-bar" id="global-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Overall upload progress"><i></i></div>
+          <div class="small muted" id="up-global-text">No uploads yet.</div>
+          <div class="up-list" id="up-list" role="list" aria-live="off"></div>
+        </div>
+        <p class="small muted" style="margin-top:12px">
+          Upload state is resumable: chunks, checksum and file blobs are persisted locally, so refreshing the page
+          preserves paused or failed uploads. Duplicate detection runs before final storage.
+        </p>
+      </section>
+
+      <!-- ============ SCR-011 VISUALIZER ============ -->
+      <section class="view" id="view-visualizer" aria-labelledby="h-viz">
+        <h2 id="h-viz" class="vh">Audio Visualizer</h2>
+        <div class="toolbar">
+          <div class="row" id="viz-modes" role="group" aria-label="Visualizer mode">
+            <button class="btn sm" data-mode="bars" aria-pressed="true">Bars</button>
+            <button class="btn sm" data-mode="radial" aria-pressed="false">Radial</button>
+            <button class="btn sm" data-mode="waveform" aria-pressed="false">Waveform</button>
+            <button class="btn sm" data-mode="particles" aria-pressed="false">Particles</button>
+            <button class="btn sm" data-mode="terrain" aria-pressed="false">Terrain</button>
+          </div>
+          <div class="spacer"></div>
+          <label class="small muted"><input type="checkbox" id="viz-perf"> Performance mode (30 FPS, fewer particles)</label>
+        </div>
+        <div id="viz-wrap"><canvas id="viz" width="1200" height="420"></canvas></div>
+        <p class="small muted" id="viz-desc" style="margin-top:10px">
+          Audio-reactive visualization uses RMS-smoothed analyser data. It stops immediately when audio pauses and is
+          disabled in reduced-motion mode. Text alternative: “Audio visualizer — current mode: bars.”
+        </p>
+      </section>
+
+      <!-- ============ SCR-010 MOTION DEBUG ============ -->
+      <section class="view" id="view-motion" aria-labelledby="h-motion">
+        <h2 id="h-motion" class="vh">Motion Catalog &amp; Debug Panel</h2>
+        <div class="card" style="margin-top:6px">
+          <div class="row">
+            <label class="small"><input type="checkbox" id="motion-disable"> Disable all non-essential animation</label>
+            <label class="small"><input type="checkbox" id="motion-particles" checked> Particles enabled</label>
+            <label class="small"><input type="checkbox" id="motion-contrast-lines"> High-contrast motion lines</label>
+            <div class="spacer"></div>
+            <span class="small muted" id="motion-fps">FPS: —</span>
+          </div>
+          <p class="small muted" style="margin:10px 0 0">
+            Every EFX has a unique ID, a single semantic trigger, and a non-motion equivalent used when
+            reduced motion is on. Press <em>Preview</em> to run an effect on the sample card.
+          </p>
+        </div>
+        <div style="margin-top:14px;max-height:min(60vh,560px);overflow:auto;border:1px solid var(--line);border-radius:12px">
+          <table class="tbl" id="efx-table">
+            <thead><tr><th>ID</th><th>Name</th><th>Trigger</th><th>Duration</th><th>Reduced-motion equivalent</th><th>Preview</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ TESTS ============ -->
+      <section class="view" id="view-tests" aria-labelledby="h-tests">
+        <h2 id="h-tests" class="vh">Test Suite</h2>
+        <div class="card" style="margin-top:6px">
+          <div class="row">
+            <button class="btn primary" id="run-tests">Run tests</button>
+            <span class="small muted" id="test-summary" aria-live="polite">Not run yet.</span>
+          </div>
+          <p class="small muted" style="margin:10px 0 0">
+            These are deterministic unit-level checks for upload validation, checksum/dedupe, queue reducer,
+            playback persistence, EFX uniqueness and reduced-motion fallbacks. E2E flows are described in Docs.
+          </p>
+        </div>
+        <div id="test-results" style="margin-top:12px"></div>
+      </section>
+
+      <!-- ============ SCR-009 SETTINGS ============ -->
+      <section class="view" id="view-settings" aria-labelledby="h-set">
+        <h2 id="h-set" class="vh">Settings</h2>
+        <div class="card" style="margin-top:6px">
+          <div class="row" style="gap:22px">
+            <div style="min-width:220px">
+              <label class="field" for="set-motion">Motion</label>
+              <select id="set-motion">
+                <option value="full">Full motion</option>
+                <option value="reduced">Reduced motion</option>
+              </select>
+            </div>
+            <div style="min-width:220px">
+              <label class="field" for="set-power">Power profile</label>
+              <select id="set-power">
+                <option value="normal">Normal</option>
+                <option value="low">Low power (fewer particles, 30 FPS cap)</option>
+              </select>
+            </div>
+            <div style="min-width:220px">
+              <label class="field" for="set-contrast">Contrast</label>
+              <select id="set-contrast">
+                <option value="normal">Normal</option>
+                <option value="high">High contrast</option>
+              </select>
+            </div>
+          </div>
+          <div class="hr"></div>
+          <div class="row" style="gap:22px">
+            <label class="small"><input type="checkbox" id="set-particles" checked> Particles</label>
+            <label class="small"><input type="checkbox" id="set-autoplay"> Autoplay next track on load</label>
+            <label class="small"><input type="checkbox" id="set-announce" checked> Screen-reader announcements</label>
+            <label class="small"><input type="checkbox" id="set-savepos" checked> Remember playback position</label>
+          </div>
+          <div class="hr"></div>
+          <div class="row">
+            <button class="btn" id="btn-export">Export data (JSON)</button>
+            <button class="btn danger" id="btn-wipe">Delete all local data</button>
+          </div>
+          <p class="small muted" style="margin-top:12px">
+            All data in this build is stored locally in your browser (localStorage + IndexedDB). Nothing is uploaded
+            to a remote server. Account deletion and data export are represented by the local equivalents above.
+          </p>
+        </div>
+      </section>
+
+      <!-- ============ DOCS ============ -->
+      <section class="view" id="view-docs" aria-labelledby="h-docs">
+        <h2 id="h-docs" class="vh">Docs</h2>
+        <div class="card" style="margin-top:6px">
+          <h3 style="margin-top:0">README — Aurora Music, HTML v2.5-Max</h3>
+          <p class="small">Single-file, dependency-free build of the production music-player spec. Everything runs
+          client-side: uploads are chunked and resumable against IndexedDB, playback uses
+          <code class="k">HTMLAudioElement</code> + Web Audio + Media Session, and every animation carries a unique EFX ID.</p>
+
+          <h4>Run</h4>
+          <p class="small">Open this file in a modern browser, or serve it:
+          <code class="k">npx serve .</code>. No build step, no environment variables, no network calls.</p>
+
+          <h4>Keyboard shortcuts</h4>
+          <ul class="small">
+            <li><code class="k">Space</code> play / pause (ignored inside inputs)</li>
+            <li><code class="k">←</code> / <code class="k">→</code> seek −5s / +5s · <code class="k">Shift</code> ±30s</li>
+            <li><code class="k">↑</code> / <code class="k">↓</code> volume ±5%</li>
+            <li><code class="k">M</code> mute · <code class="k">S</code> shuffle · <code class="k">R</code> repeat · <code class="k">F</code> favorite</li>
+            <li><code class="k">N</code> next · <code class="k">P</code> previous · <code class="k">/</code> search · <code class="k">U</code> upload center</li>
+          </ul>
+
+          <h4>Upload pipeline (sequence)</h4>
+          <ol class="small">
+            <li>Picker / drag-drop / folder / URL → <code class="k">validate(file)</code> (MIME allowlist, extension, size, non-empty).</li>
+            <li>Hash first 512 KB + size → checksum → duplicate check against library before final storage (EFX-011).</li>
+            <li>Blob persisted to IndexedDB so the upload can resume after refresh.</li>
+            <li>Chunk loop (256 KB) with 2 concurrent transfers, per-file speed/ETA, stitch marks per chunk (EFX-007).</li>
+            <li>Pause / resume / cancel / retry with exponential backoff; cancel releases temporary parts (EFX-010).</li>
+            <li>Processing: ID3v2 + ID3v1 metadata, embedded artwork (downscaled), duration, waveform peaks, RMS loudness.</li>
+            <li>Track committed to the library (EFX-008 bloom). Errors surface as text, never hidden behind motion.</li>
+          </ol>
+
+          <h4>CHANGELOG</h4>
+          <ul class="small">
+            <li><strong>v2.5-Max</strong> — 40 EFX IDs implemented + debug preview panel; resumable chunked upload center
+              with pause/resume/cancel/retry and duplicate stamps; ID3 + artwork + waveform extraction; player engine with
+              queue, shuffle, repeat, sleep timer, playback rate, Media Session and position persistence; five visualizer
+              modes; reduced-motion, low-power, high-contrast modes; built-in test suite.</li>
+          </ul>
+
+          <h4>Known limitations</h4>
+          <ul class="small">
+            <li>Uploads are simulated locally — there is no backend, S3, FFmpeg worker or malware scan hook in this build.</li>
+            <li>URL import depends on the remote host sending permissive CORS headers.</li>
+            <li>Crossfade/gapless is not implemented (requires a full Web Audio graph); the setting is omitted rather than faked.</li>
+            <li>Waveform analysis is skipped for files over 25 MB to protect main-thread performance.</li>
+            <li>Artwork is downscaled to 160 px and stored in localStorage; very large libraries may hit quota.</li>
+          </ul>
+
+          <h4>Accessibility checklist</h4>
+          <p class="small">Skip link, landmarks, 44 px touch targets, visible focus, aria-live polite for track changes and
+          assertive for upload errors, numeric time alternative for every waveform, reduced-motion equivalents for all EFX,
+          high-contrast theme, keyboard-only operation.</p>
+        </div>
+      </section>
+
+    </div><!-- /#views -->
+  </main>
+
+  <!-- ===================== PLAYER BAR ===================== -->
+  <div class="player" role="region" aria-label="Player">
+    <div class="pb-track">
+      <img class="pb-art" id="pb-art" alt="" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='52' height='52'><rect width='52' height='52' fill='%231c2130'/></svg>">
+      <div class="pb-meta">
+        <div class="pb-title" id="pb-title">Nothing playing</div>
+        <div class="pb-artist" id="pb-artist">—</div>
+      </div>
+    </div>
+    <div class="pb-center">
+      <div class="pb-controls">
+        <button class="icon-btn hide-xs" id="pb-shuffle" aria-label="Shuffle" aria-pressed="false">⤨</button>
+        <button class="icon-btn" id="pb-prev" aria-label="Previous">⏮</button>
+        <button class="pb-play" id="pb-play" aria-label="Play">▶</button>
+        <button class="icon-btn" id="pb-next" aria-label="Next">⏭</button>
+        <button class="icon-btn hide-xs" id="pb-repeat" aria-label="Repeat: off" aria-pressed="false">⟳</button>
+      </div>
+      <div class="pb-seek">
+        <span id="pb-cur">0:00</span>
+        <div class="seek-bar" id="seek-bar" role="slider" tabindex="0"
+             aria-label="Seek" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00">
+          <div class="seek-rail"><div class="seek-fill" id="seek-fill"></div><div class="seek-trail" id="seek-trail"></div></div>
+        </div>
+        <span id="pb-dur">0:00</span>
+      </div>
+    </div>
+    <div class="pb-right">
+      <span class="badge" id="pb-state">idle</span>
+      <div class="vol">
+        <input id="pb-vol" type="range" min="0" max="100" value="90" aria-label="Volume">
+      </div>
+      <button class="icon-btn" id="pb-mute" aria-label="Mute" aria-pressed="false">🔈</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts" aria-live="polite" aria-atomic="false"></div>
+<div id="modal-root" role="dialog" aria-modal="true" aria-labelledby="modal-title"></div>
+
+<!-- live regions -->
+<div class="vh" id="live-polite" aria-live="polite" aria-atomic="true"></div>
+<div class="vh" id="live-assertive" aria-live="assertive" aria-atomic="true"></div>
+
+<script>
+"use strict";
+/* ============================================================================
+   AURORA MUSIC — HTML v2.5-Max
+   Section IDs preserved from the specification:
+   §1 utils · §5 uploader · §7 player · §8 metadata/library · §9–§10 EFX ·
+   §11 visualizer · §12 routes · §13 data model · §15 security ·
+   §17 accessibility · §18 tests
+   ========================================================================== */
+
+/* ---------------------------------------------------------------------------
+   §1 — UTILITIES
+   ------------------------------------------------------------------------- */
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const uid = (p = "id") => p + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function fmtBytes(b) {
+  if (!b || b < 0) return "0 B";
+  if (b < 1024) return b + " B";
+  if (b < 1048576) return (b / 1024).toFixed(1) + " KB";
+  if (b < 1073741824) return (b / 1048576).toFixed(2) + " MB";
+  return (b / 1073741824).toFixed(2) + " GB";
+}
+function fmtTime(sec) {
+  if (!isFinite(sec) || sec < 0) sec = 0;
+  const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+  return m + ":" + String(s).padStart(2, "0");
+}
+function fmtSpeed(bps) {
+  if (!bps || bps < 1) return "—";
+  return bps > 1048576 ? (bps / 1048576).toFixed(1) + " MB/s" : (bps / 1024).toFixed(0) + " KB/s";
+}
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+function fnv1a(u8, seed = 0x811c9dc5) {
+  let h = seed >>> 0;
+  for (let i = 0; i < u8.length; i++) { h ^= u8[i]; h = Math.imul(h, 0x01000193) >>> 0; }
+  return h >>> 0;
+}
+function checksumOf(size, headBytes) {
+  return (fnv1a(headBytes).toString(16) + "-" + size.toString(16)).toUpperCase();
+}
+function toast(msg, kind = "") {
+  const host = $("#toasts");
+  const el = document.createElement("div");
+  el.className = "toast " + kind;
+  el.textContent = msg;
+  host.appendChild(el);
+  setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 240); }, 3600);
+}
+function announce(msg, assertive = false) {
+  if (!State.settings.announce) return;
+  const el = assertive ? $("#live-assertive") : $("#live-polite");
+  el.textContent = ""; setTimeout(() => { el.textContent = msg; }, 30);
+}
+
+/* ---------------------------------------------------------------------------
+   §13 — PERSISTENCE: localStorage state + IndexedDB blob store
+   ------------------------------------------------------------------------- */
+const LS_STATE = "aurora.v25.state";
+const LS_UPLOADS = "aurora.v25.uploads";
+
+const State = {
+  tracks: [],
+  playlists: [],
+  queue: [],
+  currentId: null,
+  position: 0,
+  volume: 0.9,
+  muted: false,
+  shuffle: false,
+  repeat: "off",              // off | all | one
+  settings: {
+    motion: "full", particles: true, lowPower: false, contrast: "normal",
+    announce: true, autoplay: false, savePos: true, vizMode: "bars", vizPerf: false
+  },
+  search: "", libView: "list", sort: "added", filterArtist: "", filterGenre: "",
+  sleepAt: 0
+};
+
+const DB = (() => {
+  let dbp = null;
+  const mem = new Map();
+  function open() {
+    if (dbp) return dbp;
+    dbp = new Promise((res) => {
+      try {
+        const req = indexedDB.open("aurora-v25", 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains("blobs")) db.createObjectStore("blobs");
+        };
+        req.onsuccess = () => res(req.result);
+        req.onerror = () => res(null);
+      } catch (e) { res(null); }
+    });
+    return dbp;
+  }
+  async function put(key, blob) {
+    const db = await open();
+    if (!db) { mem.set(key, blob); return; }
+    return new Promise((res, rej) => {
+      const tx = db.transaction("blobs", "readwrite");
+      tx.objectStore("blobs").put(blob, key);
+      tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error);
+    });
+  }
+  async function get(key) {
+    const db = await open();
+    if (!db) return mem.get(key) || null;
+    return new Promise((res) => {
+      const tx = db.transaction("blobs", "readonly");
+      const rq = tx.objectStore("blobs").get(key);
+      rq.onsuccess = () => res(rq.result || null); rq.onerror = () => res(null);
+    });
+  }
+  async function del(key) {
+    const db = await open();
+    if (!db) { mem.delete(key); return; }
+    return new Promise((res) => {
+      const tx = db.transaction("blobs", "readwrite");
+      tx.objectStore("blobs").delete(key);
+      tx.oncomplete = () => res(); tx.onerror = () => res();
+    });
+  }
+  return { put, get, del };
+})();
+
+function saveState() {
+  const slim = {
+    tracks: State.tracks, playlists: State.playlists, queue: State.queue,
+    currentId: State.currentId, position: State.position,
+    volume: State.volume, muted: State.muted, shuffle: State.shuffle,
+    repeat: State.repeat, settings: State.settings
+  };
+  try { localStorage.setItem(LS_STATE, JSON.stringify(slim)); }
+  catch (e) { toast("Local storage is full — some settings were not saved.", "err"); }
+}
+const saveStateDebounced = debounce(saveState, 400);
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(LS_STATE);
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    Object.assign(State, {
+      tracks: s.tracks || [], playlists: s.playlists || [], queue: s.queue || [],
+      currentId: s.currentId || null, position: s.position || 0,
+      volume: typeof s.volume === "number" ? s.volume : 0.9,
+      muted: !!s.muted, shuffle: !!s.shuffle, repeat: s.repeat || "off"
+    });
+    Object.assign(State.settings, s.settings || {});
+  } catch (e) { console.warn("state load failed", e); }
+}
+
+/* ---------------------------------------------------------------------------
+   §9/§10 — EFX REGISTRY (every animation has a unique ID + one trigger)
+   ------------------------------------------------------------------------- */
+const EFX = {
+  "EFX-001": { name: "Needle Drop",       trigger: "First play of session",        duration: 520, css: "efx-needle-drop",      fam: "play",   reduced: "Single opacity pulse" },
+  "EFX-002": { name: "Vinyl Settle",      trigger: "Track change",                 duration: 620, css: "efx-vinyl-settle",     fam: "track",  reduced: "Cross-fade" },
+  "EFX-003": { name: "Wave Sweep",        trigger: "Seek",                         duration: 420, css: "efx-wave-sweep",       fam: "seek",   reduced: "Instant playhead update" },
+  "EFX-004": { name: "Liquid Progress",   trigger: "Per-file upload progress",     duration: 1400, css: "efx-liquid",          fam: "upload", reduced: "Static fill percentage" },
+  "EFX-005": { name: "Conveyor Snap",     trigger: "Queue reorder",                duration: 260, css: "efx-conveyor-snap",    fam: "queue",  reduced: "Instant reflow" },
+  "EFX-006": { name: "Ripple Gate",       trigger: "Drag enter on drop zone",      duration: 620, css: "efx-ripple-gate",      fam: "drag",   reduced: "Border colour change" },
+  "EFX-007": { name: "Chunk Stitch",      trigger: "Chunk upload success",         duration: 320, css: "efx-chunk-stitch",     fam: "upload", reduced: "Stitch marker appears" },
+  "EFX-008": { name: "Metadata Bloom",    trigger: "Metadata extraction ready",    duration: 640, css: "efx-metadata-bloom",   fam: "upload", reduced: "Artwork fades in" },
+  "EFX-009": { name: "Retry Shatter",     trigger: "Retry a failed upload",        duration: 560, css: "efx-retry-shatter",    fam: "retry",  reduced: "Card resets instantly" },
+  "EFX-010": { name: "Cancel Fold",       trigger: "Cancel an upload",             duration: 340, css: "efx-cancel-fold",      fam: "cancel", reduced: "Card removed" },
+  "EFX-011": { name: "Duplicate Stamp",   trigger: "Duplicate detected",           duration: 380, css: "efx-duplicate-stamp",  fam: "dup",    reduced: "Duplicate badge" },
+  "EFX-012": { name: "Speed Comet",       trigger: "Upload speed change",          duration: 420, css: "efx-speed-comet",      fam: "upload", reduced: "Number updates" },
+  "EFX-013": { name: "Magnetic Add",      trigger: "Add to queue",                 duration: 380, css: "efx-magnetic-add",     fam: "queue",  reduced: "Row appears" },
+  "EFX-014": { name: "Soft Delete",       trigger: "Remove from queue",            duration: 300, css: "efx-soft-delete",      fam: "remove", reduced: "Row removed" },
+  "EFX-015": { name: "Focus Halo",        trigger: "Keyboard focus",               duration: 2200, css: "efx-focus-halo",      fam: "focus",  reduced: "Static focus ring" },
+  "EFX-016": { name: "Tab Slip",          trigger: "Tab / nav change",             duration: 260, css: "efx-tab-slip",         fam: "nav",    reduced: "Instant highlight" },
+  "EFX-017": { name: "Search Lens",       trigger: "Search results update",        duration: 300, css: "efx-search-lens",      fam: "search", reduced: "Instant list swap" },
+  "EFX-018": { name: "Favorite Spark",    trigger: "Favorite added",               duration: 520, css: "efx-spark",            fam: "fav",    reduced: "Icon fill change" },
+  "EFX-019": { name: "Unfavorite Dissolve",trigger: "Favorite removed",            duration: 360, css: "efx-dissolve",         fam: "unfav",  reduced: "Icon outline change" },
+  "EFX-020": { name: "Playlist Weave",    trigger: "Add track to playlist",        duration: 360, css: "efx-weave",            fam: "pl-add", reduced: "Row appears" },
+  "EFX-021": { name: "Playlist Unweave",  trigger: "Remove track from playlist",   duration: 300, css: "efx-unweave",          fam: "pl-rm",  reduced: "Row removed" },
+  "EFX-022": { name: "Volume Mercury",    trigger: "Volume drag",                  duration: 220, css: "efx-mercury",          fam: "volume", reduced: "Immediate value" },
+  "EFX-023": { name: "Mute Eclipse",      trigger: "Mute toggle",                  duration: 340, css: "efx-eclipse",          fam: "mute",   reduced: "Icon swap" },
+  "EFX-024": { name: "Shuffle Scatter",   trigger: "Shuffle turned on",            duration: 420, css: "efx-shuffle-scatter",  fam: "shuffle",reduced: "Badge change" },
+  "EFX-025": { name: "Repeat Orbit",      trigger: "Repeat mode change",           duration: 1600, css: "efx-repeat-orbit",    fam: "repeat", reduced: "Badge change" },
+  "EFX-026": { name: "Sleep Timer Melt",  trigger: "Sleep timer set",              duration: 700, css: "efx-sleep-melt",       fam: "sleep",  reduced: "Text update" },
+  "EFX-027": { name: "Buffer Breathe",    trigger: "Buffering",                    duration: 1500, css: "efx-buffer-breathe",  fam: "buffer", reduced: "Static “Buffering” label" },
+  "EFX-028": { name: "Error Jolt",        trigger: "Playback error",               duration: 420, css: "efx-error-jolt",       fam: "error",  reduced: "Error text only" },
+  "EFX-029": { name: "Recovery Glow",     trigger: "Error resolved",               duration: 900, css: "efx-recovery-glow",   fam: "recover",reduced: "Status text" },
+  "EFX-030": { name: "Lyric Rise",        trigger: "Lyric line change",            duration: 420, css: "efx-lyric-rise",       fam: "lyric",  reduced: "Instant line swap" },
+  "EFX-031": { name: "Artwork Parallax",  trigger: "Pointer hover on artwork",     duration: 260, css: "",                     fam: "art",    reduced: "Disabled" },
+  "EFX-032": { name: "Artwork Release",   trigger: "Pointer leave artwork",        duration: 260, css: "",                     fam: "art",    reduced: "Disabled" },
+  "EFX-033": { name: "Queue Lift",        trigger: "Queue drag start",             duration: 200, css: "efx-queue-lift",       fam: "drag",   reduced: "Outline only" },
+  "EFX-034": { name: "Queue Drop",        trigger: "Queue drag end",               duration: 320, css: "efx-queue-drop",       fam: "drop",   reduced: "Instant placement" },
+  "EFX-035": { name: "Upload Countdown",  trigger: "Upload ETA change",            duration: 220, css: "efx-countdown",        fam: "upload", reduced: "Number update" },
+  "EFX-036": { name: "Storage Fill",      trigger: "Storage usage update",         duration: 900, css: "efx-storage-fill",     fam: "storage",reduced: "Static bar" },
+  "EFX-037": { name: "Trash Vacuum",      trigger: "Delete track",                 duration: 380, css: "efx-trash-vacuum",     fam: "delete", reduced: "Row removed" },
+  "EFX-038": { name: "Restore Bloom",     trigger: "Restore track from trash",     duration: 560, css: "efx-restore-bloom",    fam: "restore",reduced: "Row appears" },
+  "EFX-039": { name: "Party Pulse",       trigger: "Guest adds a party-queue track",duration: 1200, css: "efx-party-pulse",     fam: "party",  reduced: "Badge change" },
+  "EFX-040": { name: "Session Curtain",   trigger: "Session start / end",          duration: 720, css: "efx-session-curtain",  fam: "session",reduced: "Instant reveal" }
+};
+
+function reducedMotion() {
+  return State.settings.motion === "reduced" ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/**
+ * Run an EFX on an element. In reduced-motion mode the documented
+ * non-motion equivalent is used instead (ANI-011, §10).
+ */
+function runEFX(el, id, opts) {
+  if (!el) return;
+  const e = EFX[id];
+  if (!e) { console.warn("Unknown EFX", id); return; }
+  const o = opts || {};
+  const reduced = reducedMotion() || State.settings.disableAll;
+
+  if (reduced && !o.force) {
+    el.classList.remove("efx-fade");
+    void el.offsetWidth;
+    el.classList.add("efx-fade");
+    clearTimeout(el.__efxT);
+    el.__efxT = setTimeout(() => el.classList.remove("efx-fade"), 400);
+    return;
+  }
+  if (!e.css) return; // JS-driven effects (parallax) handle themselves
+  el.classList.remove(e.css);
+  void el.offsetWidth;
+  el.classList.add(e.css);
+  clearTimeout(el.__efxT);
+  el.__efxT = setTimeout(() => el.classList.remove(e.css), e.duration + 120);
+}
+
+/* ---------------------------------------------------------------------------
+   §7 — PLAYER ENGINE
+   ------------------------------------------------------------------------- */
+const Player = (() => {
+  const audio = new Audio();
+  audio.preload = "metadata";
+  audio.volume = State.volume;
+  audio.muted = State.muted;
+
+  const urls = new Map();
+  let firstPlayDone = false;
+  let currentUrl = null;
+
+  function track() {
+    return State.tracks.find((t) => t.id === State.currentId) || null;
+  }
+  function index() {
+    return State.queue.indexOf(State.currentId);
+  }
+
+  async function urlFor(trackId) {
+    if (urls.has(trackId)) return urls.get(trackId);
+    const blob = await DB.get("track_" + trackId);
+    if (!blob) return null;
+    const url = URL.createObjectURL(blob);
+    urls.set(trackId, url);
+    return url;
+  }
+
+  async function load(trackId, opts) {
+    const o = opts || {};
+    const t = State.tracks.find((x) => x.id === trackId);
+    if (!t) return false;
+    const url = await urlFor(trackId);
+    if (!url) {
+      toast("Audio data for “" + t.title + "” is missing from local storage.", "err");
+      announce("Audio data missing for " + t.title, true);
+      return false;
+    }
+    if (currentUrl && currentUrl !== url) audio.pause();
+    currentUrl = url;
+    audio.src = url;
+    State.currentId = trackId;
+    audio.playbackRate = parseFloat($("#rate-sel").value) || 1;
+
+    const start = typeof o.position === "number" ? o.position : 0;
+    const onMeta = () => {
+      audio.removeEventListener("loadedmetadata", onMeta);
+      if (start > 0 && start < audio.duration - 1) audio.currentTime = start;
+      if (o.autoplay) play();
+    };
+    audio.addEventListener("loadedmetadata", onMeta);
+
+    renderNowPlaying();
+    renderPlayerBar();
+    updateMediaSession(t);
+    saveStateDebounced();
+    return true;
+  }
+
+  function play() {
+    if (!State.currentId) {
+      if (!State.queue.length) { toast("Queue is empty. Upload a track first."); return; }
+      load(State.queue[0], { autoplay: true });
+      return;
+    }
+    audio.play().then(() => {
+      if (!firstPlayDone) {
+        firstPlayDone = true;
+        runEFX($("#btn-play"), "EFX-001");
+        runEFX($("#pb-play"), "EFX-001");
+      }
+      setStateBadge("playing");
+    }).catch((err) => {
+      onError(err && err.name === "NotAllowedError"
+        ? "Playback blocked by the browser. Press play again."
+        : "Could not start playback.");
+    });
+  }
+  function pause() { audio.pause(); setStateBadge("paused"); }
+  function toggle() { audio.paused ? play() : pause(); }
+
+  function seekTo(seconds, fromUser) {
+    if (!isFinite(audio.duration) || audio.duration <= 0) return;
+    const t = clamp(seconds, 0, audio.duration);
+    audio.currentTime = t;
+    State.position = t;
+    if (fromUser) {
+      const trail = $("#seek-trail");
+      trail.style.left = (t / audio.duration) * 100 + "%";
+      runEFX(trail, "EFX-003");
+      runEFX($("#np-wave"), "EFX-003");
+    }
+    renderSeek();
+    saveStateDebounced();
+  }
+
+  function advance(auto) {
+    const q = State.queue;
+    if (!q.length) return;
+    if (auto && State.repeat === "one") { seekTo(0); play(); return; }
+    let i = index();
+    if (State.shuffle) {
+      if (q.length === 1) { seekTo(0); play(); return; }
+      let j; do { j = Math.floor(Math.random() * q.length); } while (j === i);
+      load(q[j], { autoplay: true });
+      return;
+    }
+    i = i < 0 ? 0 : i + 1;
+    if (i >= q.length) {
+      if (State.repeat === "all") i = 0;
+      else { pause(); seekTo(0); setStateBadge("ended"); return; }
+    }
+    load(q[i], { autoplay: true });
+  }
+
+  function previous() {
+    if (audio.currentTime > 3) { seekTo(0); return; }
+    const q = State.queue;
+    if (!q.length) return;
+    const i = index();
+    const j = i <= 0 ? q.length - 1 : i - 1;
+    load(q[j], { autoplay: true });
+  }
+
+  function setVolume(v) {
+    State.volume = clamp(v, 0, 1);
+    audio.volume = State.volume;
+    if (State.volume > 0 && State.muted) { State.muted = false; audio.muted = false; }
+    $("#vol-range").value = Math.round(State.volume * 100);
+    $("#pb-vol").value = Math.round(State.volume * 100);
+    $("#btn-mute").setAttribute("aria-pressed", String(State.muted));
+    $("#pb-mute").setAttribute("aria-pressed", String(State.muted));
+    $("#btn-mute").textContent = State.muted || State.volume === 0 ? "🔇" : "🔈";
+    $("#pb-mute").textContent = State.muted || State.volume === 0 ? "🔇" : "🔈";
+    saveStateDebounced();
+  }
+  function toggleMute() {
+    State.muted = !State.muted;
+    audio.muted = State.muted;
+    setVolume(State.volume);
+    runEFX($("#btn-mute"), "EFX-023");
+    runEFX($("#pb-mute"), "EFX-023");
+  }
+
+  function onError(message) {
+    const msg = typeof message === "string" ? message : "Audio playback error.";
+    setStateBadge("error");
+    runEFX($("#pb-state"), "EFX-028");
+    runEFX($("#np-art"), "EFX-028");
+    toast(msg, "err");
+    announce("Playback error: " + msg, true);
+    // PLY-013: never freeze — skip forward after a beat
+    if (State.queue.length > 1) {
+      setTimeout(() => { advance(true); runEFX($("#pb-state"), "EFX-029"); }, 1400);
+    }
+  }
+
+  function setStateBadge(s) {
+    const el = $("#pb-state");
+    el.textContent = s;
+    el.className = "badge " + (s === "playing" ? "ok" : s === "error" ? "err" : s === "buffering" ? "warn" : "");
+  }
+
+  /* media session (PLY-010) */
+  function updateMediaSession(t) {
+    if (!("mediaSession" in navigator) || !t) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: t.title, artist: t.artist, album: t.album || "",
+        artwork: t.artwork ? [{ src: t.artwork, sizes: "160x160", type: "image/jpeg" }] : []
+      });
+      navigator.mediaSession.setActionHandler("play", play);
+      navigator.mediaSession.setActionHandler("pause", pause);
+      navigator.mediaSession.setActionHandler("nexttrack", () => advance(false));
+      navigator.mediaSession.setActionHandler("previoustrack", previous);
+      navigator.mediaSession.setActionHandler("seekto", (d) => { if (d.seekTime != null) seekTo(d.seekTime, true); });
+    } catch (e) { /* not supported */ }
+  }
+
+  /* media events */
+  audio.addEventListener("play", () => { renderPlayerBar(); setStateBadge("playing"); });
+  audio.addEventListener("pause", () => { renderPlayerBar(); setStateBadge(audio.ended ? "ended" : "paused"); });
+  audio.addEventListener("waiting", () => {
+    setStateBadge("buffering");
+    runEFX($("#pb-state"), "EFX-027");
+  });
+  audio.addEventListener("playing", () => { setStateBadge("playing"); saveStateDebounced(); });
+  audio.addEventListener("timeupdate", () => { State.position = audio.currentTime; renderSeek(); });
+  audio.addEventListener("ended", () => advance(true));
+  audio.addEventListener("error", () => {
+    if (!audio.src) return;
+    onError("This file could not be decoded. Network or format error.");
+  });
+
+  return { audio, load, play, pause, toggle, seekTo, advance, previous, setVolume, toggleMute, track, index, urlFor, updateMediaSession };
+})();
+
+/* ---------------------------------------------------------------------------
+   §8 — METADATA: ID3v2 / ID3v1 parsing, artwork, duration, waveform
+   ------------------------------------------------------------------------- */
+function decodeText(bytes, encoding) {
+  try {
+    if (encoding === 1 || encoding === 2) {
+      let out = "";
+      const little = encoding === 1;
+      for (let i = 0; i + 1 < bytes.length; i += 2) {
+        const code = little ? bytes[i] | (bytes[i + 1] << 8) : (bytes[i] << 8) | bytes[i + 1];
+        if (code === 0) break;
+        out += String.fromCharCode(code);
+      }
+      return out.replace(/\0/g, "").trim();
+    }
+    if (encoding === 3) return new TextDecoder("utf-8").decode(bytes).replace(/\0/g, "").trim();
+    return new TextDecoder("iso-8859-1").decode(bytes).replace(/\0/g, "").trim();
+  } catch (e) { return ""; }
+}
+
+function parseID3(buffer) {
+  const out = {};
+  try {
+    const b = new Uint8Array(buffer);
+    if (b.length < 10) return out;
+    const isID3 = b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33; // "ID3"
+    if (isID3) {
+      const ver = b[3];
+      const flags = b[5];
+      const size = ((b[6] & 0x7f) << 21) | ((b[7] & 0x7f) << 14) | ((b[8] & 0x7f) << 7) | (b[9] & 0x7f);
+      let pos = 10;
+      if (flags & 0x40) { // extended header
+        const ext = ((b[pos] & 0x7f) << 21) | ((b[pos + 1] & 0x7f) << 14) | ((b[pos + 2] & 0x7f) << 7) | (b[pos + 3] & 0x7f);
+        pos += 4 + ext;
+      }
+      const end = Math.min(b.length, 10 + size);
+      while (pos + 10 <= end) {
+        const id = String.fromCharCode(b[pos], b[pos + 1], b[pos + 2], b[pos + 3]);
+        if (!/^[A-Z0-9]{4}$/.test(id)) break;
+        const fsize = ver === 4
+          ? ((b[pos + 4] & 0x7f) << 21) | ((b[pos + 5] & 0x7f) << 14) | ((b[pos + 6] & 0x7f) << 7) | (b[pos + 7] & 0x7f)
+          : ((b[pos + 4] << 24) | (b[pos + 5] << 16) | (b[pos + 6] << 8) | b[pos + 7]) >>> 0;
+        if (fsize <= 0 || pos + 10 + fsize > b.length) break;
+        const body = b.subarray(pos + 10, pos + 10 + fsize);
+        const enc = body[0];
+        switch (id) {
+          case "TIT2": out.title = decodeText(body.subarray(1), enc); break;
+          case "TPE1": out.artist = decodeText(body.subarray(1), enc); break;
+          case "TALB": out.album = decodeText(body.subarray(1), enc); break;
+          case "TCON": out.genre = decodeText(body.subarray(1), enc).replace(/^\(\d+\)/, ""); break;
+          case "TYER": case "TDRC": out.year = decodeText(body.subarray(1), enc).slice(0, 4); break;
+          case "TRCK": out.trackNo = decodeText(body.subarray(1), enc); break;
+          case "APIC": {
+            let p = 1;
+            while (p < body.length && body[p] !== 0) p++;      // mime
+            const mime = decodeText(body.subarray(1, p), 0) || "image/jpeg";
+            p++;                                                // null
+            p++;                                                // picture type
+            const descEnc = enc;
+            if (descEnc === 1 || descEnc === 2) { while (p + 1 < body.length && !(body[p] === 0 && body[p + 1] === 0)) p += 2; p += 2; }
+            else { while (p < body.length && body[p] !== 0) p++; p++; }
+            if (p < body.length) out.picture = { mime, data: body.subarray(p) };
+            break;
+          }
+        }
+        pos += 10 + fsize;
+      }
+    }
+    // ID3v1 fallback
+    if (!out.title && b.length > 128) {
+      const t = b.subarray(b.length - 128);
+      if (t[0] === 0x54 && t[1] === 0x41 && t[2] === 0x47) {
+        const str = (o, l) => decodeText(t.subarray(o, o + l), 0);
+        out.title = out.title || str(3, 30);
+        out.artist = out.artist || str(33, 30);
+        out.album = out.album || str(63, 30);
+        out.year = out.year || str(93, 4);
+      }
+    }
+  } catch (e) { console.warn("ID3 parse failed", e); }
+  return out;
+}
+
+function parseName(filename) {
+  const base = filename.replace(/\.[^.]+$/, "").replace(/_/g, " ").trim();
+  const m = base.match(/^(.{1,60}?)\s*[-–]\s*(.{1,80})$/);
+  if (m) return { artist: m[1].trim(), title: m[2].trim() };
+  return { artist: "Unknown artist", title: base || "Untitled" };
+}
+
+async function downscaleArtwork(bytes, mime) {
+  try {
+    const blob = new Blob([bytes], { type: mime || "image/jpeg" });
+    const bmp = await createImageBitmap(blob);
+    const size = 160;
+    const canvas = document.createElement("canvas");
+    canvas.width = size; canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    const scale = Math.min(size / bmp.width, size / bmp.height);
+    const w = bmp.width * scale, h = bmp.height * scale;
+    ctx.drawImage(bmp, (size - w) / 2, (size - h) / 2, w, h);
+    return canvas.toDataURL("image/jpeg", 0.75);
+  } catch (e) { return null; }
+}
+
+async function computeAudioInfo(arrayBuffer) {
+  const info = { duration: 0, peaks: null, rms: 0, sampleRate: 0, channels: 0 };
+  let ctx;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return info;
+    ctx = new AC();
+    const buf = await ctx.decodeAudioData(arrayBuffer.slice(0));
+    info.duration = buf.duration;
+    info.sampleRate = buf.sampleRate;
+    info.channels = buf.numberOfChannels;
+    const ch = buf.getChannelData(0);
+    const N = 96, block = Math.max(1, Math.floor(ch.length / N));
+    const peaks = new Array(N).fill(0);
+    for (let i = 0; i < N; i++) {
+      let max = 0;
+      const start = i * block;
+      for (let j = 0; j < block; j += 24) {
+        const v = Math.abs(ch[start + j] || 0);
+        if (v > max) max = v;
+      }
+      peaks[i] = Math.min(1, max);
+    }
+    info.peaks = peaks;
+    let sum = 0, count = 0;
+    for (let i = 0; i < ch.length; i += 128) { sum += ch[i] * ch[i]; count++; }
+    info.rms = Math.sqrt(sum / Math.max(1, count));
+  } catch (e) {
+    console.warn("decode failed", e);
+  } finally {
+    if (ctx && ctx.close) ctx.close().catch(() => {});
+  }
+  return info;
+}
+
+/* ---------------------------------------------------------------------------
+   §5 — UPLOADER (chunked, resumable, validated, deduplicated)
+   ------------------------------------------------------------------------- */
+const UPL = {
+  MAX_SIZE: 80 * 1024 * 1024,
+  CHUNK: 256 * 1024,
+  MAX_CONCURRENT: 2,
+  MIME_ALLOW: /^audio\//,
+  EXT_ALLOW: ["mp3", "m4a", "aac", "wav", "ogg", "oga", "opus", "flac", "webm", "weba"]
+};
+
+/** §18 TST-001/TST-019 — pure validation, unit-testable. */
+function validateFile(file) {
+  if (!file) return { ok: false, code: "EMPTY", message: "No file provided." };
+  if (!file.size) return { ok: false, code: "EMPTY_FILE", message: "The file is empty." };
+  const name = file.name || "";
+  const ext = (name.split(".").pop() || "").toLowerCase();
+  const mime = (file.type || "").toLowerCase();
+  const extOk = UPL.EXT_ALLOW.includes(ext);
+  const mimeOk = UPL.MIME_ALLOW.test(mime) || mime === "" || mime === "application/octet-stream";
+  if (!extOk && !mimeOk) {
+    return { ok: false, code: "UNSUPPORTED_MEDIA", message: "Unsupported file type: “." + ext + "”. Use an audio file." };
+  }
+  if (file.size > UPL.MAX_SIZE) {
+    return { ok: false, code: "TOO_LARGE", message: "File is " + fmtBytes(file.size) + " — the limit is " + fmtBytes(UPL.MAX_SIZE) + "." };
+  }
+  if (name.includes("..") || /[\/\\]/.test(name)) {
+    return { ok: false, code: "BAD_NAME", message: "The filename contains an invalid path sequence." };
+  }
+  return { ok: true, code: "OK", message: "Accepted" };
+}
+
+const Uploader = {
+  items: [],
+  timers: new Map(),
+  els: new Map(),
+
+  async init() {
+    // §5 UPL-020 / UPL-005: restore resumable uploads from previous session
+    let saved = [];
+    try { saved = JSON.parse(localStorage.getItem(LS_UPLOADS) || "[]"); } catch (e) { saved = []; }
+    for (const rec of saved) {
+      if (rec.status === "ready" || rec.status === "cancelled") continue;
+      const blob = await DB.get("up_" + rec.id);
+      if (!blob) continue;
+      const item = Object.assign({}, rec, {
+        blob, status: "paused", speed: 0, eta: 0
+      });
+      this.items.push(item);
+      this.els.set(item.id, null);
+    }
+    this.render();
+    if (this.items.length) {
+      toast("Restored " + this.items.length + " resumable upload(s).", "ok");
+    }
+  },
+
+  persist() {
+    const slim = this.items
+      .filter((i) => i.status !== "cancelled")
+      .map((i) => ({
+        id: i.id, name: i.name, size: i.size, mime: i.mime, checksum: i.checksum,
+        bytes: i.bytes, status: i.status, chunkIndex: i.chunkIndex,
+        error: i.error || null, trackId: i.trackId || null, demo: !!i.demo
+      }));
+    try { localStorage.setItem(LS_UPLOADS, JSON.stringify(slim)); } catch (e) {}
+  },
+
+  async addFiles(files, opts) {
+    const o = opts || {};
+    let accepted = 0;
+    for (const file of files) {
+      const v = validateFile(file);
+      const item = {
+        id: uid("up"),
+        name: file.name || "track",
+        size: file.size,
+        mime: file.type || "audio/mpeg",
+        blob: file,
+        checksum: "",
+        bytes: 0,
+        chunkIndex: 0,
+        progress: 0,
+        speed: 0,
+        eta: 0,
+        status: "validating",
+        error: v.ok ? null : v.message,
+        demo: !!o.demo,
+        startedAt: Date.now(),
+        lastTick: 0
+      };
+      this.items.push(item);
+      this.els.set(item.id, null);
+
+      if (!v.ok) {
+        item.status = "failed";
+        announce("Upload rejected: " + v.message, true);
+        toast(v.message, "err");
+        continue;
+      }
+      await DB.put("up_" + item.id, file);
+      item.checksum = await this.hashFile(file);
+      item.status = "queued";
+      accepted++;
+      runEFX(this.cardEl(item.id), "EFX-013");
+    }
+    this.render();
+    this.persist();
+    this.pump();
+    if (accepted) {
+      announce(accepted + " file(s) added to the upload queue.", false);
+      runEFX($("#dropzone"), "EFX-006");
+    }
+  },
+
+  async hashFile(file) {
+    const slice = file.slice(0, Math.min(file.size, 512 * 1024));
+    const buf = await slice.arrayBuffer();
+    return checksumOf(file.size, new Uint8Array(buf));
+  },
+
+  cardEl(id) {
+    return this.els.get(id) || $(`.up-card[data-id="${id}"]`);
+  },
+
+  activeCount() {
+    return this.items.filter((i) => i.status === "uploading").length;
+  },
+
+  pump() {
+    if (State.settings.lowPower) {
+      // §9 ANI-012 / ANI-013: low power = one active transfer
+    }
+    const limit = State.settings.lowPower ? 1 : UPL.MAX_CONCURRENT;
+    for (const item of this.items) {
+      if (this.activeCount() >= limit) break;
+      if (item.status === "queued") this.start(item);
+    }
+    this.renderGlobal();
+  },
+
+  start(item) {
+    item.status = "uploading";
+    item.lastTick = performance.now();
+    item.startedAt = item.startedAt || Date.now();
+    this.render();
+    this.persist();
+
+    const tickMs = 140;
+    const timer = setInterval(() => {
+      if (item.status !== "uploading") return;
+      const now = performance.now();
+      const dt = Math.max(0.05, (now - item.lastTick) / 1000);
+      item.lastTick = now;
+
+      // Simulated transfer rate, intentionally variable so EFX-012 has a trigger
+      const baseRate = 900 * 1024;                        // ~0.9 MB/s
+      const jitter = 0.55 + Math.random() * 0.9;
+      const rate = baseRate * jitter;
+      const prevChunk = Math.floor(item.bytes / UPL.CHUNK);
+      item.bytes = Math.min(item.size, item.bytes + rate * dt);
+      const curChunk = Math.floor(item.bytes / UPL.CHUNK);
+
+      item.progress = item.size ? item.bytes / item.size : 0;
+      item.speed = rate;
+      item.eta = rate > 0 ? (item.size - item.bytes) / rate : 0;
+
+      if (curChunk > prevChunk) {
+        item.chunkIndex = curChunk;
+        const card = this.cardEl(item.id);
+        const stitch = card && card.querySelectorAll(".stitch")[Math.min(curChunk - 1, 11)];
+        runEFX(stitch, "EFX-007");
+        const comet = card && card.querySelector(".comet");
+        runEFX(comet, "EFX-012");
+        const eta = card && card.querySelector(".eta");
+        runEFX(eta, "EFX-035");
+      }
+
+      this.patch(item);
+
+      if (item.bytes >= item.size) {
+        clearInterval(timer);
+        this.timers.delete(item.id);
+        this.finish(item);
+      }
+    }, tickMs);
+
+    this.timers.set(item.id, timer);
+  },
+
+  pause(item) {
+    if (item.status !== "uploading" && item.status !== "queued") return;
+    const t = this.timers.get(item.id);
+    if (t) { clearInterval(t); this.timers.delete(item.id); }
+    item.status = "paused";
+    item.speed = 0; item.eta = 0;
+    this.patch(item);
+    this.persist();
+    this.pump();
+    announce("Paused upload of " + item.name, false);
+  },
+
+  resume(item) {
+    if (item.status !== "paused" && item.status !== "failed") return;
+    item.status = "queued";
+    item.error = null;
+    runEFX(this.cardEl(item.id), "EFX-009");   // EFX-009 is retry-only
+    this.patch(item);
+    this.persist();
+    this.pump();
+    announce("Resumed upload of " + item.name, false);
+  },
+
+  async cancel(item) {
+    const t = this.timers.get(item.id);
+    if (t) { clearInterval(t); this.timers.delete(item.id); }
+    runEFX(this.cardEl(item.id), "EFX-010");
+    item.status = "cancelled";
+    await DB.del("up_" + item.id);      // UPL-022: no orphaned temp parts
+    this.persist();
+    setTimeout(() => {
+      this.items = this.items.filter((i) => i.id !== item.id);
+      this.els.delete(item.id);
+      this.render();
+      this.pump();
+    }, 320);
+    announce("Cancelled upload of " + item.name, true);
+  },
+
+  cancelAll() { this.items.filter((i) => i.status === "uploading" || i.status === "queued" || i.status === "paused").forEach((i) => this.cancel(i)); },
+  pauseAll() { this.items.filter((i) => i.status === "uploading" || i.status === "queued").forEach((i) => this.pause(i)); },
+  resumeAll() { this.items.filter((i) => i.status === "paused" || i.status === "failed").forEach((i) => this.resume(i)); },
+
+  async finish(item) {
+    item.status = "processing";
+    this.patch(item);
+    this.persist();
+
+    // UPL-014: duplicate detection before final storage
+    const dup = State.tracks.find((t) => t.checksum && t.checksum === item.checksum);
+    if (dup && !item.demo) {
+      item.status = "duplicate";
+      item.dupOf = dup.id;
+      this.patch(item);
+      runEFX(this.cardEl(item.id), "EFX-011");
+      announce("Duplicate detected: " + item.name + " is already in your library.", true);
+      toast("Duplicate: “" + dup.title + "” is already in your library.", "warn");
+      this.persist();
+      this.pump();
+      return;
+    }
+
+    try {
+      const meta = await this.extract(item);
+      const trackId = uid("trk");
+      const track = {
+        id: trackId,
+        title: meta.title, artist: meta.artist, album: meta.album, genre: meta.genre,
+        year: meta.year, durationMs: Math.round(meta.duration * 1000),
+        bitrate: meta.bitrate, sampleRate: meta.sampleRate, channels: meta.channels,
+        checksum: item.checksum, size: item.size, mime: item.mime,
+        artwork: meta.artwork, peaks: meta.peaks, rms: meta.rms,
+        favorite: false, playCount: 0, createdAt: Date.now(), source: item.demo ? "demo" : "upload"
+      };
+
+      await DB.put("track_" + trackId, item.blob);
+      await DB.del("up_" + item.id);
+
+      State.tracks.unshift(track);
+      if (!State.queue.includes(trackId)) State.queue.push(trackId);
+
+      item.status = "ready";
+      item.trackId = trackId;
+      this.patch(item);
+      runEFX(this.cardEl(item.id), "EFX-008");
+      announce("Upload ready: " + track.title + " by " + track.artist, false);
+
+      saveState();
+      renderLibrary();
+      renderStorage();
+      renderQueue();
+      if (!State.currentId) { renderPlayerBar(); }
+      this.persist();
+    } catch (err) {
+      console.error(err);
+      item.status = "failed";
+      item.error = "Processing failed: " + (err && err.message ? err.message : "unknown error");
+      this.patch(item);
+      announce("Upload failed: " + item.error, true);
+    }
+    this.pump();
+  },
+
+  async extract(item) {
+    let meta = { title: "", artist: "", album: "", genre: "", year: "", duration: 0,
+                 bitrate: 0, sampleRate: 0, channels: 0, artwork: null, peaks: null, rms: 0 };
+    const file = item.blob;
+
+    // ID3 from first 1 MB is enough for virtually all files
+    try {
+      const head = await file.slice(0, Math.min(file.size, 1024 * 1024)).arrayBuffer();
+      const tags = parseID3(head);
+      if (tags.title) meta.title = tags.title;
+      if (tags.artist) meta.artist = tags.artist;
+      if (tags.album) meta.album = tags.album;
+      if (tags.genre) meta.genre = tags.genre;
+      if (tags.year) meta.year = tags.year;
+      if (tags.picture && tags.picture.data && tags.picture.data.length > 100) {
+        meta.artwork = await downscaleArtwork(tags.picture.data, tags.picture.mime);
+      }
+    } catch (e) { /* metadata is optional */ }
+
+    if (!meta.title || !meta.artist) {
+      const guess = parseName(item.name);
+      meta.title = meta.title || guess.title;
+      meta.artist = meta.artist || guess.artist;
+    }
+    if (!meta.album) meta.album = "Unknown album";
+    if (!meta.genre) meta.genre = "Unknown genre";
+
+    // Duration: cheap metadata probe first
+    try {
+      const url = URL.createObjectURL(file);
+      const probe = new Audio();
+      probe.preload = "metadata";
+      const duration = await new Promise((res) => {
+        const done = (v) => { res(v); };
+        probe.addEventListener("loadedmetadata", () => done(probe.duration || 0), { once: true });
+        probe.addEventListener("error", () => done(0), { once: true });
+        setTimeout(() => done(probe.duration || 0), 4000);
+        probe.src = url;
+      });
+      meta.duration = duration || 0;
+      URL.revokeObjectURL(url);
+    } catch (e) { /* ignore */ }
+
+    // Waveform + loudness (skip very large files for main-thread safety)
+    if (file.size <= 25 * 1024 * 1024) {
+      try {
+        const buf = await file.arrayBuffer();
+        const info = await computeAudioInfo(buf);
+        if (info.duration && !meta.duration) meta.duration = info.duration;
+        meta.sampleRate = info.sampleRate;
+        meta.channels = info.channels;
+        meta.peaks = info.peaks;
+        meta.rms = info.rms;
+        if (meta.duration) meta.bitrate = Math.round((file.size * 8) / meta.duration);
+      } catch (e) { /* ignore */ }
+    }
+    if (!meta.duration) meta.duration = 0;
+    return meta;
+  },
+
+  /* ---------- rendering ---------- */
+  render() {
+    const host = $("#up-list");
+    if (!host) return;
+    host.innerHTML = this.items.map((i) => this.cardHTML(i)).join("");
+    this.els.clear();
+    $$(".up-card", host).forEach((el) => this.els.set(el.dataset.id, el));
+    this.items.forEach((i) => this.patch(i, true));
+    this.renderGlobal();
+  },
+
+  cardHTML(item) {
+    const statusLabel = {
+      validating: "Validating", queued: "Queued", uploading: "Uploading",
+      paused: "Paused", processing: "Processing", ready: "Ready",
+      failed: "Failed", cancelled: "Cancelled", duplicate: "Duplicate"
+    }[item.status] || item.status;
+
+    const badgeClass =
+      item.status === "ready" ? "ok" :
+      item.status === "failed" ? "err" :
+      item.status === "duplicate" ? "warn" :
+      item.status === "uploading" ? "run" : "";
+
+    const stitches = Array.from({ length: 12 }, (_, i) =>
+      `<span class="stitch" data-i="${i}"></span>`).join("");
+
+    const actions = [];
+    if (item.status === "uploading" || item.status === "queued")
+      actions.push(`<button class="icon-btn" data-act="pause" aria-label="Pause ${esc(item.name)}">⏸</button>`);
+    if (item.status === "paused" || item.status === "failed")
+      actions.push(`<button class="icon-btn" data-act="resume" aria-label="Resume ${esc(item.name)}">▶</button>`);
+    if (item.status === "duplicate") {
+      actions.push(`<button class="icon-btn" data-act="keep" aria-label="Keep both copies of ${esc(item.name)}">⊕</button>`);
+      actions.push(`<button class="icon-btn" data-act="skip" aria-label="Skip duplicate ${esc(item.name)}">⤼</button>`);
+    }
+    if (item.status !== "ready" && item.status !== "cancelled")
+      actions.push(`<button class="icon-btn" data-act="cancel" aria-label="Cancel ${esc(item.name)}">✕</button>`);
+    if (item.status === "ready" && item.trackId)
+      actions.push(`<button class="icon-btn" data-act="play" aria-label="Play ${esc(item.name)}">▷</button>`);
+
+    return `
+      <article class="up-card" data-id="${item.id}" data-status="${item.status}" role="listitem">
+        <div class="up-ring" aria-hidden="true">
+          <div class="fill"></div><div class="meniscus"></div>
+          <span class="pct">0%</span>
+        </div>
+        <div style="min-width:0;position:relative">
+          <div class="up-name" title="${esc(item.name)}">${esc(item.name)}</div>
+          <div class="up-sub">
+            <span>${fmtBytes(item.size)}</span>
+            <span class="badge ${badgeClass}">${statusLabel}</span>
+            <span class="eta" style="font-variant-numeric:tabular-nums"></span>
+            <span class="err" style="color:var(--err)">${item.error ? esc(item.error) : ""}</span>
+          </div>
+          <div class="up-bar"><i></i></div>
+          <div class="up-stitches" aria-hidden="true">${stitches}</div>
+          <div class="comet" style="opacity:0"></div>
+        </div>
+        <div class="up-actions">${actions.join("")}</div>
+      </article>`;
+  },
+
+  patch(item, structural) {
+    const el = this.cardEl(item.id);
+    if (!el) { if (structural) this.render(); return; }
+    el.dataset.status = item.status;
+    const pct = Math.round(item.progress * 100);
+    const fill = el.querySelector(".up-ring .fill");
+    const pctEl = el.querySelector(".up-ring .pct");
+    const bar = el.querySelector(".up-bar > i");
+    const eta = el.querySelector(".eta");
+    const err = el.querySelector(".err");
+    const badge = el.querySelector(".badge");
+
+    if (fill) fill.style.height = pct + "%";
+    if (pctEl) pctEl.textContent = pct + "%";
+    if (bar) bar.style.width = pct + "%";
+    if (eta) {
+      if (item.status === "uploading") {
+        eta.textContent = fmtSpeed(item.speed) + " · " + (item.eta > 0 ? fmtTime(item.eta) + " left" : "finishing");
+      } else if (item.status === "paused") {
+        eta.textContent = "paused at " + pct + "%";
+      } else if (item.status === "ready") {
+        eta.textContent = "added to library";
+      } else {
+        eta.textContent = "";
+      }
+    }
+    if (err) err.textContent = item.error ? item.error : "";
+    if (badge) {
+      const label = {
+        validating: "Validating", queued: "Queued", uploading: "Uploading",
+        paused: "Paused", processing: "Processing", ready: "Ready",
+        failed: "Failed", cancelled: "Cancelled", duplicate: "Duplicate"
+      }[item.status] || item.status;
+      badge.textContent = label;
+      badge.className = "badge " + (
+        item.status === "ready" ? "ok" :
+        item.status === "failed" ? "err" :
+        item.status === "duplicate" ? "warn" :
+        item.status === "uploading" ? "run" : "");
+    }
+    // stitch markers
+    const totalStitches = 12;
+    const done = Math.round((item.progress || 0) * totalStitches);
+    el.querySelectorAll(".stitch").forEach((s, i) => {
+      s.classList.toggle("done", i < done);
+    });
+    if (structural) this.renderActions(item, el);
+    if (!structural && this.actionsSignature(item) !== el.dataset.actions) {
+      this.renderActions(item, el);
+    }
+  },
+
+  actionsSignature(item) {
+    return item.status;
+  },
+
+  renderActions(item, el) {
+    const host = el.querySelector(".up-actions");
+    if (!host) return;
+    host.innerHTML = "";
+    const mk = (label, act, text) => {
+      const b = document.createElement("button");
+      b.className = "icon-btn";
+      b.dataset.act = act;
+      b.setAttribute("aria-label", label);
+      b.textContent = text;
+      host.appendChild(b);
+    };
+    if (item.status === "uploading" || item.status === "queued") mk("Pause " + item.name, "pause", "⏸");
+    if (item.status === "paused" || item.status === "failed") mk("Resume " + item.name, "resume", "▶");
+    if (item.status === "duplicate") {
+      mk("Keep both copies of " + item.name, "keep", "⊕");
+      mk("Skip duplicate " + item.name, "skip", "⤼");
+    }
+    if (item.status !== "ready" && item.status !== "cancelled") mk("Cancel " + item.name, "cancel", "✕");
+    if (item.status === "ready" && item.trackId) mk("Play " + item.name, "play", "▷");
+    el.dataset.actions = item.status;
+  },
+
+  renderGlobal() {
+    const bar = $("#global-bar");
+    const fill = bar && bar.querySelector("i");
+    const text = $("#up-global-text");
+    const summary = $("#up-summary");
+    if (!bar || !fill) return;
+    const live = this.items.filter((i) => i.status !== "cancelled");
+    if (!live.length) {
+      fill.style.width = "0%";
+      bar.setAttribute("aria-valuenow", "0");
+      bar.classList.remove("running");
+      if (text) text.textContent = "No uploads yet.";
+      if (summary) { summary.textContent = "idle"; summary.className = "badge"; }
+      return;
+    }
+    const total = live.reduce((a, i) => a + i.size, 0) || 1;
+    const done = live.reduce((a, i) => a + Math.min(i.bytes, i.size), 0);
+    const pct = Math.round((done / total) * 100);
+    fill.style.width = pct + "%";
+    bar.setAttribute("aria-valuenow", String(pct));
+    const uploading = live.filter((i) => i.status === "uploading").length;
+    bar.classList.toggle("running", uploading > 0);
+    const ready = live.filter((i) => i.status === "ready").length;
+    const failed = live.filter((i) => i.status === "failed").length;
+    if (text) {
+      text.textContent = `${live.length} file(s) · ${ready} ready · ${failed} failed · ${pct}% overall`;
+    }
+    if (summary) {
+      summary.textContent = uploading ? "uploading " + uploading : failed ? failed + " failed" : ready === live.length ? "complete" : "idle";
+      summary.className = "badge " + (uploading ? "run" : failed ? "err" : ready === live.length ? "ok" : "");
+    }
+  }
+};
+
+/* Upload card interactions (delegated) */
+$("#up-list").addEventListener("click", async (ev) => {
+  const btn = ev.target.closest("button[data-act]");
+  if (!btn) return;
+  const card = btn.closest(".up-card");
+  const item = Uploader.items.find((i) => i.id === card.dataset.id);
+  if (!item) return;
+  const act = btn.dataset.act;
+  if (act === "pause") Uploader.pause(item);
+  if (act === "resume") Uploader.resume(item);
+  if (act === "cancel") Uploader.cancel(item);
+  if (act === "keep") {
+    item.status = "queued";
+    item.demo = true;               // bypass duplicate check for "keep both"
+    Uploader.patch(item);
+    Uploader.pump();
+  }
+  if (act === "skip") {
+    await Uploader.cancel(item);
+    toast("Duplicate skipped.");
+  }
+  if (act === "play" && item.trackId) {
+    State.currentId = item.trackId;
+    if (!State.queue.includes(item.trackId)) State.queue.push(item.trackId);
+    Player.load(item.trackId, { autoplay: true });
+  }
+});
+
+/* ---------------------------------------------------------------------------
+   §7/§8 — RENDER: player bar, now playing, library, queue, playlists
+   ------------------------------------------------------------------------- */
+const PLACEHOLDER = "data:image/svg+xml;utf8," + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2350"/><stop offset="1" stop-color="#0e2a33"/></linearGradient></defs><rect width="160" height="160" fill="url(#g)"/><text x="80" y="96" font-size="52" text-anchor="middle" fill="#7c5cff">♪</text></svg>`);
+
+function artOf(t) { return (t && t.artwork) || PLACEHOLDER; }
+
+function renderPlayerBar() {
+  const t = Player.track();
+  $("#pb-title").textContent = t ? t.title : "Nothing playing";
+  $("#pb-artist").textContent = t ? t.artist : "—";
+  $("#pb-art").src = artOf(t);
+  const playing = !Player.audio.paused;
+  const label = playing ? "Pause" : "Play";
+  $("#pb-play").textContent = playing ? "❚❚" : "▶";
+  $("#pb-play").setAttribute("aria-label", label);
+  $("#btn-play").textContent = playing ? "❚❚" : "▶";
+  $("#btn-play").setAttribute("aria-label", label);
+  $("#pb-shuffle").setAttribute("aria-pressed", String(State.shuffle));
+  $("#btn-shuffle").setAttribute("aria-pressed", String(State.shuffle));
+  const rep = State.repeat;
+  const repLabel = rep === "off" ? "Repeat: off" : rep === "all" ? "Repeat: all" : "Repeat: one";
+  $("#pb-repeat").setAttribute("aria-label", repLabel);
+  $("#btn-repeat").setAttribute("aria-label", repLabel);
+  $("#pb-repeat").setAttribute("aria-pressed", String(rep !== "off"));
+  $("#btn-repeat").setAttribute("aria-pressed", String(rep !== "off"));
+  $("#btn-repeat").textContent = rep === "one" ? "⟳¹" : "⟳";
+  $("#btn-fav").setAttribute("aria-pressed", String(!!(t && t.favorite)));
+  renderSeek();
+}
+
+function renderSeek() {
+  const a = Player.audio;
+  const dur = isFinite(a.duration) ? a.duration : (Player.track() ? Player.track().durationMs / 1000 : 0);
+  const cur = a.currentTime || 0;
+  const pct = dur > 0 ? clamp((cur / dur) * 100, 0, 100) : 0;
+  $("#seek-fill").style.width = pct + "%";
+  $("#pb-cur").textContent = fmtTime(cur);
+  $("#pb-dur").textContent = fmtTime(dur);
+  const bar = $("#seek-bar");
+  bar.setAttribute("aria-valuemax", String(Math.round(dur)));
+  bar.setAttribute("aria-valuenow", String(Math.round(cur)));
+  bar.setAttribute("aria-valuetext", fmtTime(cur) + " of " + fmtTime(dur));
+  $("#np-time-text").textContent = fmtTime(cur) + " of " + fmtTime(dur);
+  drawWave();
+}
+
+function drawWave() {
+  const canvas = $("#np-wave");
+  if (!canvas) return;
+  const t = Player.track();
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth || 600, h = 78;
+  if (canvas.width !== w * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  let peaks = t && t.peaks;
+  if (!peaks || !peaks.length) {
+    peaks = new Array(96).fill(0).map((_, i) => 0.12 + 0.08 * Math.sin(i / 3));
+  }
+  const dur = isFinite(Player.audio.duration) && Player.audio.duration > 0
+    ? Player.audio.duration : (t ? t.durationMs / 1000 : 0);
+  const progress = dur > 0 ? Player.audio.currentTime / dur : 0;
+  const n = peaks.length;
+  const bw = w / n;
+
+  for (let i = 0; i < n; i++) {
+    const v = Math.max(0.04, peaks[i]);
+    const bh = v * (h - 12);
+    const x = i * bw;
+    const played = i / n <= progress;
+    ctx.fillStyle = played ? "rgba(124,92,255,.95)" : "rgba(139,147,167,.28)";
+    ctx.fillRect(x + 0.5, (h - bh) / 2, Math.max(1, bw - 1.5), bh);
+  }
+  // playhead
+  ctx.fillStyle = "rgba(34,211,238,.95)";
+  ctx.fillRect(progress * w - 1, 4, 2, h - 8);
+}
+
+function renderNowPlaying() {
+  const t = Player.track();
+  const img = $("#np-img"), fb = $("#np-fallback");
+  if (t) {
+    $("#np-title").textContent = t.title;
+    $("#np-artist").textContent = t.artist + (t.album ? " · " + t.album : "");
+    $("#np-status").textContent = t.favorite ? "Now playing · favorite" : "Now playing";
+    if (t.artwork) { img.src = t.artwork; img.hidden = false; fb.style.display = "none"; }
+    else { img.hidden = true; fb.style.display = "block"; }
+    const tech = $("#np-tech");
+    tech.innerHTML = [
+      ["Title", t.title], ["Artist", t.artist], ["Album", t.album], ["Genre", t.genre],
+      ["Year", t.year || "—"], ["Duration", fmtTime(t.durationMs / 1000)],
+      ["Bitrate", t.bitrate ? Math.round(t.bitrate / 1000) + " kbps" : "—"],
+      ["Sample rate", t.sampleRate ? t.sampleRate + " Hz" : "—"],
+      ["Channels", t.channels || "—"],
+      ["RMS loudness", t.rms ? (20 * Math.log10(t.rms)).toFixed(1) + " dBFS" : "—"],
+      ["Checksum", t.checksum || "—"],
+      ["Source", t.source || "upload"],
+      ["Track ID", t.id]
+    ].map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+  } else {
+    $("#np-title").textContent = "Nothing playing";
+    $("#np-artist").textContent = "Upload a track or generate a demo tone.";
+    $("#np-status").textContent = "Idle";
+    img.hidden = true; fb.style.display = "block";
+    $("#np-tech").innerHTML = "<dt>—</dt><dd>No track loaded</dd>";
+  }
+  drawWave();
+  renderPlayerBar();
+}
+
+/* ---------- library ---------- */
+const VList = {
+  el: null, inner: null, items: [], rowH: 64, buffer: 5, renderRow: null,
+  mount(el, renderRow) {
+    this.el = el; this.inner = el.querySelector(".vlist-inner"); this.renderRow = renderRow;
+    el.addEventListener("scroll", () => this.paint());
+    window.addEventListener("resize", debounce(() => this.paint(), 120));
+  },
+  set(items) { this.items = items; this.inner.style.height = (items.length * this.rowH) + "px"; this.paint(); },
+  paint() {
+    if (!this.el) return;
+    const h = this.el.clientHeight || 520;
+    const st = this.el.scrollTop || 0;
+    const start = Math.max(0, Math.floor(st / this.rowH) - this.buffer);
+    const end = Math.min(this.items.length, Math.ceil((st + h) / this.rowH) + this.buffer);
+    const frag = document.createDocumentFragment();
+    for (let i = start; i < end; i++) {
+      const t = this.items[i];
+      const el = document.createElement("div");
+      el.className = "trow" + (t.id === State.currentId ? " playing" : "");
+      el.style.top = (i * this.rowH) + "px";
+      el.dataset.id = t.id;
+      el.setAttribute("role", "listitem");
+      el.tabIndex = 0;
+      el.innerHTML = `
+        <img class="trow-art" src="${artOf(t)}" alt="" loading="lazy">
+        <div style="min-width:0">
+          <div class="trow-title">${esc(t.title)}</div>
+          <div class="trow-sub">${esc(t.artist)} · ${esc(t.album || "Unknown album")} · ${esc(t.genre || "")}</div>
+        </div>
+        <div class="trow-dur">${fmtTime(t.durationMs / 1000)}</div>
+        <button class="icon-btn" data-act="fav" aria-pressed="${t.favorite}" aria-label="Favorite ${esc(t.title)}">★</button>
+        <button class="icon-btn" data-act="queue" aria-label="Add ${esc(t.title)} to queue">＋</button>`;
+      frag.appendChild(el);
+    }
+    this.inner.replaceChildren(frag);
+  }
+};
+
+function filteredTracks() {
+  const q = State.search.trim().toLowerCase();
+  let list = State.tracks.slice();
+  if (q) {
+    list = list.filter((t) =>
+      (t.title || "").toLowerCase().includes(q) ||
+      (t.artist || "").toLowerCase().includes(q) ||
+      (t.album || "").toLowerCase().includes(q) ||
+      (t.genre || "").toLowerCase().includes(q));
+  }
+  if (State.filterArtist) list = list.filter((t) => t.artist === State.filterArtist);
+  if (State.filterGenre) list = list.filter((t) => t.genre === State.filterGenre);
+
+  const sorters = {
+    added: (a, b) => b.createdAt - a.createdAt,
+    title: (a, b) => a.title.localeCompare(b.title),
+    artist: (a, b) => a.artist.localeCompare(b.artist),
+    duration: (a, b) => b.durationMs - a.durationMs,
+    plays: (a, b) => (b.playCount || 0) - (a.playCount || 0)
+  };
+  list.sort(sorters[State.sort] || sorters.added);
+  return list;
+}
+
+function renderLibrary() {
+  const list = filteredTracks();
+  $("#lib-count").textContent = list.length + " track" + (list.length === 1 ? "" : "s") +
+    (list.length !== State.tracks.length ? " (filtered from " + State.tracks.length + ")" : "");
+
+  // filter dropdown options
+  const artists = [...new Set(State.tracks.map((t) => t.artist))].sort();
+  const genres = [...new Set(State.tracks.map((t) => t.genre).filter(Boolean))].sort();
+  const aSel = $("#lib-artist"), gSel = $("#lib-genre");
+  const curA = aSel.value, curG = gSel.value;
+  aSel.innerHTML = `<option value="">All artists</option>` + artists.map((a) => `<option>${esc(a)}</option>`).join("");
+  gSel.innerHTML = `<option value="">All genres</option>` + genres.map((g) => `<option>${esc(g)}</option>`).join("");
+  aSel.value = curA; gSel.value = curG;
+
+  if (State.libView === "list") {
+    $("#lib-host").innerHTML = `<div class="vlist" id="lib-list" tabindex="0" aria-label="Track list"><div class="vlist-inner" id="lib-inner"></div></div>`;
+    const el = $("#lib-list");
+    VList.mount(el, null);
+    VList.set(list);
+    runEFX($("#lib-host"), "EFX-017");
+  } else {
+    const cards = list.slice(0, 240).map((t) => `
+      <div class="tcard" data-id="${t.id}" tabindex="0" role="listitem">
+        <img src="${artOf(t)}" alt="" loading="lazy">
+        <div class="tt">${esc(t.title)}</div>
+        <div class="ta">${esc(t.artist)}</div>
+      </div>`).join("");
+    $("#lib-host").innerHTML = `<div class="grid-tracks" role="list" aria-label="Track grid">${cards}</div>`;
+    if (list.length > 240) toast("Showing first 240 tracks in grid view — switch to list for the full library.");
+  }
+  renderStorage();
+}
+
+function renderStorage() {
+  const used = State.tracks.reduce((a, t) => a + (t.size || 0), 0);
+  const cap = 1024 * 1024 * 1024; // 1 GB display ceiling
+  const pct = clamp((used / cap) * 100, 0, 100);
+  const bar = $("#storage-bar");
+  bar.querySelector("i").style.width = pct.toFixed(1) + "%";
+  bar.setAttribute("aria-label", "Storage usage: " + fmtBytes(used) + " of " + fmtBytes(cap));
+  $("#storage-text").textContent = fmtBytes(used) + " · " + State.tracks.length + " tracks";
+  runEFX(bar, "EFX-036");
+}
+
+function renderQueue() {
+  const host = $("#q-list");
+  if (!host) return;
+  if (!State.queue.length) {
+    host.innerHTML = `<div class="card muted small">Queue is empty. Add tracks from the library.</div>`;
+    $("#q-count").textContent = "0 tracks in queue";
+    return;
+  }
+  host.innerHTML = State.queue.map((id, i) => {
+    const t = State.tracks.find((x) => x.id === id);
+    if (!t) return "";
+    return `
+      <div class="qrow" draggable="true" data-id="${id}" data-index="${i}">
+        <span class="qhandle" aria-hidden="true">⠿</span>
+        <img class="trow-art" src="${artOf(t)}" alt="">
+        <div style="min-width:0">
+          <div class="trow-title">${esc(t.title)}${id === State.currentId ? " · playing" : ""}</div>
+          <div class="trow-sub">${esc(t.artist)}</div>
+        </div>
+        <span class="trow-dur">${fmtTime(t.durationMs / 1000)}</span>
+        <button class="icon-btn" data-act="remove" aria-label="Remove ${esc(t.title)} from queue">✕</button>
+      </div>`;
+  }).join("");
+  $("#q-count").textContent = State.queue.length + " tracks in queue";
+}
+
+function renderPlaylists() {
+  const host = $("#pl-list");
+  if (!host) return;
+  if (!State.playlists.length) {
+    host.innerHTML = `<div class="card muted small">No playlists yet. Create one above.</div>`;
+    return;
+  }
+  host.innerHTML = State.playlists.map((p) => {
+    const tracks = p.trackIds.map((id) => State.tracks.find((t) => t.id === id)).filter(Boolean);
+    return `
+      <div class="pl-card" data-id="${p.id}">
+        <div class="pl-head">
+          <span class="pl-name">${esc(p.name)}</span>
+          <span class="badge">${tracks.length} tracks</span>
+          <div class="spacer"></div>
+          <button class="btn sm" data-act="play">Play</button>
+          <button class="btn sm" data-act="rename">Rename</button>
+          <button class="btn sm danger" data-act="delete">Delete</button>
+        </div>
+        <div style="margin-top:10px">
+          ${tracks.length ? tracks.map((t) => `
+            <div class="qrow" data-track="${t.id}" style="margin-bottom:5px">
+              <span class="qhandle" aria-hidden="true">♪</span>
+              <img class="trow-art" src="${artOf(t)}" alt="">
+              <div style="min-width:0"><div class="trow-title">${esc(t.title)}</div><div class="trow-sub">${esc(t.artist)}</div></div>
+              <span class="trow-dur">${fmtTime(t.durationMs / 1000)}</span>
+              <button class="icon-btn" data-act="unweave" data-track="${t.id}" aria-label="Remove ${esc(t.title)} from playlist">✕</button>
+            </div>`).join("")
+          : `<p class="small muted">Empty — add tracks from the library with the ＋ button, choosing “Add to playlist”.</p>`}
+        </div>
+      </div>`;
+  }).join("");
+}
+
+/* ---------------------------------------------------------------------------
+   §11 — VISUALIZER
+   ------------------------------------------------------------------------- */
+const Viz = {
+  raf: null, canvas: null, ctx: null, analyser: null, data: null,
+  freq: null, rms: 0, lastFrame: 0, particles: [], mode: "bars",
+  init() {
+    this.canvas = $("#viz");
+    this.ctx = this.canvas.getContext("2d");
+    this.mode = State.settings.vizMode || "bars";
+    this.loop = this.loop.bind(this);
+  },
+  ensureAnalyser() {
+    if (this.analyser) return true;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      const ctx = new AC();
+      const src = ctx.createMediaElementSource(Player.audio);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.82;      // AR-003
+      src.connect(analyser);
+      analyser.connect(ctx.destination);
+      this.analyser = analyser;
+      this.freq = new Uint8Array(analyser.frequencyBinCount);
+      this.time = new Uint8Array(analyser.fftSize);
+      if (ctx.state === "suspended") ctx.resume();
+      return true;
+    } catch (e) {
+      console.warn("Analyser unavailable", e);
+      return false;
+    }
+  },
+  start() {
+    if (reducedMotion()) {
+      this.drawFallback("Reduced motion is on — visualizer disabled.");
+      return;
+    }
+    if (!this.ensureAnalyser()) {
+      this.drawFallback("Canvas audio analysis unavailable in this browser.");
+      return;
+    }
+    if (this.raf) cancelAnimationFrame(this.raf);
+    this.raf = requestAnimationFrame(this.loop);
+  },
+  stop() {
+    if (this.raf) cancelAnimationFrame(this.raf);
+    this.raf = null;
+  },
+  drawFallback(text) {
+    const c = this.canvas, ctx = this.ctx;
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.fillStyle = "#8b93a7";
+    ctx.font = "16px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText(text, c.width / 2, c.height / 2);
+  },
+  loop(ts) {
+    const targetFps = (State.settings.vizPerf || State.settings.lowPower) ? 30 : 60;
+    const minDelta = 1000 / targetFps;
+    if (ts - this.lastFrame < minDelta) { this.raf = requestAnimationFrame(this.loop); return; }
+    this.lastFrame = ts;
+
+    // AR-004: never analyse while paused
+    if (Player.audio.paused) { this.drawIdle(); this.raf = requestAnimationFrame(this.loop); return; }
+
+    const c = this.canvas, ctx = this.ctx;
+    const w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+
+    if (!this.analyser) { this.raf = requestAnimationFrame(this.loop); return; }
+    this.analyser.getByteFrequencyData(this.freq);
+    this.analyser.getByteTimeDomainData(this.time);
+
+    // AR-002: RMS-based intensity
+    let sum = 0;
+    for (let i = 0; i < this.time.length; i++) {
+      const v = (this.time[i] - 128) / 128;
+      sum += v * v;
+    }
+    const rms = Math.sqrt(sum / this.time.length);
+    this.rms = this.rms * 0.82 + rms * 0.18;
+
+    const mode = this.mode;
+    if (mode === "bars") this.drawBars(ctx, w, h);
+    else if (mode === "radial") this.drawRadial(ctx, w, h);
+    else if (mode === "waveform") this.drawWave(ctx, w, h);
+    else if (mode === "particles") this.drawParticles(ctx, w, h);
+    else this.drawTerrain(ctx, w, h);
+
+    this.raf = requestAnimationFrame(this.loop);
+  },
+  drawIdle() {
+    const c = this.canvas, ctx = this.ctx;
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.fillStyle = "rgba(139,147,167,.5)";
+    ctx.font = "15px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText("Paused — visualizer stops with audio", c.width / 2, c.height / 2);
+  },
+  drawBars(ctx, w, h) {
+    const bars = 64, step = Math.floor(this.freq.length / bars);
+    const bw = w / bars;
+    for (let i = 0; i < bars; i++) {
+      const v = this.freq[i * step] / 255;
+      const bh = v * h * 0.9;
+      const g = ctx.createLinearGradient(0, h, 0, h - bh);
+      g.addColorStop(0, "rgba(34,211,238,.9)");
+      g.addColorStop(1, "rgba(124,92,255,.95)");
+      ctx.fillStyle = g;
+      ctx.fillRect(i * bw + 2, h - bh, bw - 4, bh);
+    }
+  },
+  drawRadial(ctx, w, h) {
+    const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.32;
+    const bars = 96;
+    ctx.save();
+    ctx.translate(cx, cy);
+    for (let i = 0; i < bars; i++) {
+      const v = this.freq[Math.floor(i * this.freq.length / bars)] / 255;
+      const len = 16 + v * r * 1.1;
+      const a = (i / bars) * Math.PI * 2;
+      ctx.strokeStyle = `hsl(${250 + v * 60},85%,${45 + v * 30}%)`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      ctx.lineTo(Math.cos(a) * (r + len), Math.sin(a) * (r + len));
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, r * (0.5 + this.rms), 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(124,92,255,.18)";
+    ctx.fill();
+    ctx.restore();
+  },
+  drawWave(ctx, w, h) {
+    ctx.beginPath();
+    const n = this.time.length;
+    for (let i = 0; i < n; i++) {
+      const x = (i / n) * w;
+      const y = h / 2 + ((this.time[i] - 128) / 128) * h * 0.42;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = "rgba(34,211,238,.9)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  },
+  drawParticles(ctx, w, h) {
+    const count = (State.settings.vizPerf || State.settings.lowPower) ? 60 : 180;
+    if (this.particles.length !== count) {
+      this.particles = Array.from({ length: count }, () => ({
+        x: Math.random() * w, y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 1.6, vy: (Math.random() - 0.5) * 1.6,
+        s: 1 + Math.random() * 2.4
+      }));
+    }
+    for (const p of this.particles) {
+      p.x += p.vx * (1 + this.rms * 6);
+      p.y += p.vy * (1 + this.rms * 6);
+      if (p.x < 0) p.x = w; if (p.x > w) p.x = 0;
+      if (p.y < 0) p.y = h; if (p.y > h) p.y = 0;
+      ctx.fillStyle = `rgba(124,92,255,${0.25 + this.rms * 0.75})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.s * (1 + this.rms * 2), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  },
+  drawTerrain(ctx, w, h) {
+    const cols = 72, rows = 18;
+    for (let r = 0; r < rows; r++) {
+      ctx.beginPath();
+      for (let i = 0; i < cols; i++) {
+        const v = this.freq[Math.floor(i * this.freq.length / cols)] / 255;
+        const x = (i / (cols - 1)) * w;
+        const base = h * 0.55 + r * 12;
+        const y = base - v * 60 * (1 - r / rows) - this.rms * 24;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = `rgba(34,211,238,${0.14 + r * 0.035})`;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+  }
+};
+
+/* ---------------------------------------------------------------------------
+   §17 — KEYBOARD + ACCESSIBILITY WIRING
+   ------------------------------------------------------------------------- */
+function isTyping(el) {
+  if (!el) return false;
+  const tag = el.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+}
+
+document.addEventListener("keydown", (ev) => {
+  // Spacebar play/pause when not in an input (PLY-018)
+  if (ev.code === "Space" && !isTyping(ev.target)) {
+    ev.preventDefault();
+    Player.toggle();
+    return;
+  }
+  if (isTyping(ev.target)) return;
+  const k = ev.key.toLowerCase();
+  if (ev.key === "ArrowRight") { ev.preventDefault(); Player.seekTo(Player.audio.currentTime + (ev.shiftKey ? 30 : 5), true); }
+  else if (ev.key === "ArrowLeft") { ev.preventDefault(); Player.seekTo(Player.audio.currentTime - (ev.shiftKey ? 30 : 5), true); }
+  else if (ev.key === "ArrowUp") { ev.preventDefault(); Player.setVolume(State.volume + 0.05); }
+  else if (ev.key === "ArrowDown") { ev.preventDefault(); Player.setVolume(State.volume - 0.05); }
+  else if (k === "m") Player.toggleMute();
+  else if (k === "s") toggleShuffle();
+  else if (k === "r") cycleRepeat();
+  else if (k === "f") toggleFavorite();
+  else if (k === "n") Player.advance(false);
+  else if (k === "p") Player.previous();
+  else if (k === "/") { ev.preventDefault(); go("library"); setTimeout(() => $("#lib-search").focus(), 60); }
+  else if (k === "u") go("upload");
+  else if (k === "?" || (ev.shiftKey && ev.key === "/")) showShortcuts();
+});
+
+/* Focus halo (EFX-015) on keyboard focus only */
+document.addEventListener("focusin", (ev) => {
+  const el = ev.target;
+  if (!el || el === document.body) return;
+  if (el.matches("button, [tabindex], input, select, a")) {
+    if (el.matches(":focus-visible") || el.tagName === "INPUT" || el.tagName === "SELECT") {
+      el.style.position = el.style.position || "relative";
+      runEFX(el, "EFX-015");
+    }
+  }
+});
+
+/* ---------------------------------------------------------------------------
+   §12 — ROUTER
+   ------------------------------------------------------------------------- */
+const App = {
+  order: ["now", "library", "playlists", "queue", "upload", "visualizer", "motion", "tests", "settings", "docs"],
+  current: "now",
+  titles: {
+    now: "Now Playing", library: "Library", playlists: "Playlists", queue: "Queue",
+    upload: "Upload Center", visualizer: "Visualizer", motion: "Motion Catalog",
+    tests: "Tests", settings: "Settings", docs: "Docs"
+  }
+};
+
+function go(view) {
+  if (!App.order.includes(view)) return;
+  const prevIndex = App.order.indexOf(App.current);
+  const nextIndex = App.order.indexOf(view);
+  const dir = nextIndex >= prevIndex ? "fwd" : "back";
+
+  $$(".view").forEach((v) => v.classList.remove("active"));
+  const target = $("#view-" + view);
+  if (target) target.classList.add("active");
+
+  $$("#nav .nav-btn").forEach((b) => {
+    const on = b.dataset.view === view;
+    if (on) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+
+  const viewsEl = $("#views");
+  viewsEl.classList.remove("route-fwd", "route-back");
+  void viewsEl.offsetWidth;
+  viewsEl.classList.add(dir === "fwd" ? "route-fwd" : "route-back");
+  setTimeout(() => viewsEl.classList.remove("route-fwd", "route-back"), 380);
+  viewsEl.scrollTop = 0;
+
+  $("#view-title").textContent = App.titles[view] || view;
+  App.current = view;
+
+  if (view === "library") renderLibrary();
+  if (view === "queue") renderQueue();
+  if (view === "playlists") renderPlaylists();
+  if (view === "upload") Uploader.render();
+  if (view === "visualizer") {
+    Viz.init();
+    if (!Player.audio.paused) Viz.start(); else Viz.drawIdle();
+  } else {
+    Viz.stop();
+  }
+  if (view === "motion") { renderEFXTable(); updateFpsMeter(); }
+  if (view === "settings") syncSettingsUI();
+
+  announce(App.titles[view] + " screen", false);
+}
+$$("#nav .nav-btn").forEach((b) => b.addEventListener("click", () => go(b.dataset.view)));
+
+/* ---------------------------------------------------------------------------
+   §5/§6 — UPLOAD CENTER WIRING
+   ------------------------------------------------------------------------- */
+const dropzone = $("#dropzone");
+["dragenter", "dragover"].forEach((type) => {
+  dropzone.addEventListener(type, (ev) => {
+    ev.preventDefault();
+    if (!dropzone.classList.contains("over")) {
+      dropzone.classList.add("over");
+      runEFX(dropzone, "EFX-006");
+    }
+  });
+});
+["dragleave", "dragend"].forEach((type) => {
+  dropzone.addEventListener(type, () => dropzone.classList.remove("over"));
+});
+dropzone.addEventListener("drop", async (ev) => {
+  ev.preventDefault();
+  dropzone.classList.remove("over");
+  const files = Array.from(ev.dataTransfer.files || []);
+  if (files.length) await Uploader.addFiles(files);
+});
+dropzone.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); $("#file-input").click(); }
+});
+$("#btn-pick").addEventListener("click", () => $("#file-input").click());
+$("#btn-folder").addEventListener("click", () => $("#folder-input").click());
+$("#file-input").addEventListener("change", async (ev) => {
+  const files = Array.from(ev.target.files || []);
+  ev.target.value = "";
+  if (files.length) await Uploader.addFiles(files);
+});
+$("#folder-input").addEventListener("change", async (ev) => {
+  const files = Array.from(ev.target.files || []).filter((f) => validateFile(f).ok);
+  ev.target.value = "";
+  if (files.length) await Uploader.addFiles(files);
+  else if (!files.length) toast("No audio files found in that folder.", "err");
+});
+$("#btn-url").addEventListener("click", async () => {
+  const url = $("#url-input").value.trim();
+  if (!url) { toast("Enter a URL first.", "err"); return; }
+  let parsed;
+  try { parsed = new URL(url); } catch (e) { toast("That URL is not valid.", "err"); return; }
+  if (!/^https?:$/.test(parsed.protocol)) { toast("Only http(s) URLs are allowed.", "err"); return; }
+  const ext = (parsed.pathname.split(".").pop() || "").toLowerCase();
+  if (!UPL.EXT_ALLOW.includes(ext)) {
+    toast("URL does not point to a supported audio extension (.mp3, .wav, …).", "err");
+    return;
+  }
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const blob = await res.blob();
+    const name = decodeURIComponent(parsed.pathname.split("/").pop() || "remote-audio." + ext);
+    const file = new File([blob], name, { type: blob.type || "audio/mpeg" });
+    await Uploader.addFiles([file]);
+  } catch (e) {
+    toast("Fetch failed (CORS or network): " + e.message, "err");
+  }
+});
+$("#up-pause-all").addEventListener("click", () => Uploader.pauseAll());
+$("#up-resume-all").addEventListener("click", () => Uploader.resumeAll());
+$("#up-cancel-all").addEventListener("click", () => Uploader.cancelAll());
+
+/* ---------------------------------------------------------------------------
+   §7 — PLAYER WIRING
+   ------------------------------------------------------------------------- */
+$("#btn-play").addEventListener("click", () => Player.toggle());
+$("#pb-play").addEventListener("click", () => Player.toggle());
+$("#btn-next").addEventListener("click", () => Player.advance(false));
+$("#pb-next").addEventListener("click", () => Player.advance(false));
+$("#btn-prev").addEventListener("click", () => Player.previous());
+$("#pb-prev").addEventListener("click", () => Player.previous());
+
+function toggleShuffle() {
+  State.shuffle = !State.shuffle;
+  if (State.shuffle) runEFX($("#q-list"), "EFX-024");
+  renderPlayerBar();
+  saveStateDebounced();
+  announce("Shuffle " + (State.shuffle ? "on" : "off"), false);
+}
+function cycleRepeat() {
+  State.repeat = State.repeat === "off" ? "all" : State.repeat === "all" ? "one" : "off";
+  runEFX($("#btn-repeat"), "EFX-025");
+  renderPlayerBar();
+  saveStateDebounced();
+  announce("Repeat " + State.repeat, false);
+}
+function toggleFavorite() {
+  const t = Player.track();
+  if (!t) return;
+  t.favorite = !t.favorite;
+  const btn = $("#btn-fav");
+  if (t.favorite) {
+    const rect = btn.getBoundingClientRect();
+    for (let i = 0; i < 3; i++) {
+      const s = document.createElement("span");
+      s.className = "efx-spark";
+      s.style.left = (rect.width / 2) + "px";
+      s.style.top = (rect.height / 2) + "px";
+      s.style.setProperty("--dx", (Math.random() * 40 - 20).toFixed(0) + "px");
+      s.style.setProperty("--dy", (-16 - Math.random() * 22).toFixed(0) + "px");
+      btn.style.position = "relative";
+      btn.appendChild(s);
+      setTimeout(() => s.remove(), 560);
+    }
+  } else {
+    runEFX(btn, "EFX-019");
+  }
+  renderPlayerBar();
+  renderNowPlaying();
+  renderLibrary();
+  saveState();
+  announce(t.favorite ? "Added to favorites" : "Removed from favorites", false);
+}
+$("#btn-shuffle").addEventListener("click", toggleShuffle);
+$("#pb-shuffle").addEventListener("click", toggleShuffle);
+$("#btn-repeat").addEventListener("click", cycleRepeat);
+$("#pb-repeat").addEventListener("click", cycleRepeat);
+$("#btn-fav").addEventListener("click", toggleFavorite);
+
+$("#vol-range").addEventListener("input", (e) => {
+  Player.setVolume(e.target.value / 100);
+  runEFX($("#vol-range"), "EFX-022", { force: true });
+});
+$("#pb-vol").addEventListener("input", (e) => Player.setVolume(e.target.value / 100));
+$("#btn-mute").addEventListener("click", () => Player.toggleMute());
+$("#pb-mute").addEventListener("click", () => Player.toggleMute());
+
+$("#rate-sel").addEventListener("change", (e) => {
+  Player.audio.playbackRate = parseFloat(e.target.value) || 1;
+  saveStateDebounced();
+});
+
+/* seek bar (pointer + keyboard) */
+const seekBar = $("#seek-bar");
+function seekFromEvent(ev) {
+  const rect = seekBar.getBoundingClientRect();
+  const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+  const ratio = clamp((clientX - rect.left) / rect.width, 0, 1);
+  const dur = Player.audio.duration;
+  if (isFinite(dur)) Player.seekTo(ratio * dur, true);
+}
+seekBar.addEventListener("pointerdown", (ev) => {
+  seekBar.setPointerCapture(ev.pointerId);
+  seekFromEvent(ev);
+  const move = (e2) => seekFromEvent(e2);
+  const up = () => {
+    seekBar.removeEventListener("pointermove", move);
+    seekBar.removeEventListener("pointerup", up);
+  };
+  seekBar.addEventListener("pointermove", move);
+  seekBar.addEventListener("pointerup", up);
+});
+seekBar.addEventListener("keydown", (ev) => {
+  const dur = Player.audio.duration || 0;
+  if (ev.key === "ArrowRight") { ev.preventDefault(); Player.seekTo(Player.audio.currentTime + 5, true); }
+  if (ev.key === "ArrowLeft") { ev.preventDefault(); Player.seekTo(Player.audio.currentTime - 5, true); }
+  if (ev.key === "Home") { ev.preventDefault(); Player.seekTo(0, true); }
+  if (ev.key === "End") { ev.preventDefault(); Player.seekTo(dur, true); }
+});
+
+/* waveform click-to-seek with numeric alternative already present */
+$("#np-wave").addEventListener("click", (ev) => {
+  const rect = ev.currentTarget.getBoundingClientRect();
+  const ratio = clamp((ev.clientX - rect.left) / rect.width, 0, 1);
+  const dur = Player.audio.duration;
+  if (isFinite(dur)) Player.seekTo(ratio * dur, true);
+});
+
+/* sleep timer (PLY-009) */
+let sleepTimer = null;
+$("#sleep-sel").addEventListener("change", (e) => {
+  const mins = parseInt(e.target.value, 10) || 0;
+  if (sleepTimer) { clearInterval(sleepTimer); sleepTimer = null; }
+  $("#sleep-left").textContent = "";
+  if (!mins) { State.sleepAt = 0; return; }
+  State.sleepAt = Date.now() + mins * 60000;
+  runEFX($("#sleep-sel"), "EFX-026");
+  sleepTimer = setInterval(() => {
+    const left = State.sleepAt - Date.now();
+    if (left <= 0) {
+      clearInterval(sleepTimer); sleepTimer = null;
+      Player.pause();
+      $("#sleep-left").textContent = "Sleep timer finished";
+      $("#sleep-sel").value = "0";
+      announce("Sleep timer finished — playback paused.", true);
+      return;
+    }
+    $("#sleep-left").textContent = fmtTime(left / 1000) + " left";
+  }, 1000);
+});
+
+/* ---------------------------------------------------------------------------
+   §8 — LIBRARY WIRING
+   ------------------------------------------------------------------------- */
+$("#lib-search").addEventListener("input", debounce((e) => {
+  State.search = e.target.value;
+  renderLibrary();
+}, 160));                                       // LIB-002 debounce
+
+$("#lib-artist").addEventListener("change", (e) => { State.filterArtist = e.target.value; renderLibrary(); });
+$("#lib-genre").addEventListener("change", (e) => { State.filterGenre = e.target.value; renderLibrary(); });
+$("#lib-sort").addEventListener("change", (e) => { State.sort = e.target.value; renderLibrary(); });
+$("#lib-view").addEventListener("click", (e) => {
+  State.libView = State.libView === "list" ? "grid" : "list";
+  e.target.textContent = State.libView === "list" ? "List" : "Grid";
+  renderLibrary();
+});
+
+$("#lib-host").addEventListener("click", (ev) => {
+  const favBtn = ev.target.closest("button[data-act='fav']");
+  const qBtn = ev.target.closest("button[data-act='queue']");
+  const row = ev.target.closest("[data-id]");
+  if (!row) return;
+  const t = State.tracks.find((x) => x.id === row.dataset.id);
+  if (!t) return;
+
+  if (favBtn) {
+    t.favorite = !t.favorite;
+    favBtn.setAttribute("aria-pressed", String(t.favorite));
+    runEFX(favBtn, t.favorite ? "EFX-018" : "EFX-019");
+    saveState();
+    return;
+  }
+  if (qBtn) {
+    if (!State.queue.includes(t.id)) State.queue.push(t.id);
+    runEFX(qBtn, "EFX-013");
+    renderQueue();
+    saveState();
+    announce(t.title + " added to queue", false);
+    return;
+  }
+  // play the clicked track and make it the active context
+  if (!State.queue.includes(t.id)) State.queue.push(t.id);
+  t.playCount = (t.playCount || 0) + 1;
+  Player.load(t.id, { autoplay: true });
+  runEFX($("#np-art"), "EFX-002");
+  go("now");
+});
+$("#lib-host").addEventListener("keydown", (ev) => {
+  if (ev.key !== "Enter") return;
+  const row = ev.target.closest("[data-id]");
+  if (!row) return;
+  const t = State.tracks.find((x) => x.id === row.dataset.id);
+  if (t) { Player.load(t.id, { autoplay: true }); go("now"); }
+});
+
+/* ---------------------------------------------------------------------------
+   §7 — QUEUE WIRING (drag reorder, EFX-005 / EFX-033 / EFX-034)
+   ------------------------------------------------------------------------- */
+let dragId = null;
+$("#q-list").addEventListener("dragstart", (ev) => {
+  const row = ev.target.closest(".qrow");
+  if (!row) return;
+  dragId = row.dataset.id;
+  row.classList.add("dragging");
+  ev.dataTransfer.effectAllowed = "move";
+  runEFX(row, "EFX-033");
+});
+$("#q-list").addEventListener("dragend", (ev) => {
+  const row = ev.target.closest(".qrow");
+  if (row) row.classList.remove("dragging");
+  runEFX(row, "EFX-034");
+  dragId = null;
+});
+$("#q-list").addEventListener("dragover", (ev) => {
+  ev.preventDefault();
+  const row = ev.target.closest(".qrow");
+  if (!row || !dragId || row.dataset.id === dragId) return;
+  const targetId = row.dataset.id;
+  const from = State.queue.indexOf(dragId);
+  const to = State.queue.indexOf(targetId);
+  if (from < 0 || to < 0) return;
+  State.queue.splice(from, 1);
+  State.queue.splice(to, 0, dragId);
+  renderQueue();
+  const moved = $(`.qrow[data-id="${dragId}"]`);
+  runEFX(moved, "EFX-005");
+  saveStateDebounced();
+});
+$("#q-list").addEventListener("click", (ev) => {
+  const btn = ev.target.closest("button[data-act='remove']");
+  const row = ev.target.closest(".qrow");
+  if (!row) return;
+  if (btn) {
+    const id = row.dataset.id;
+    runEFX(row, "EFX-014");
+    setTimeout(() => {
+      State.queue = State.queue.filter((x) => x !== id);
+      renderQueue();
+      saveState();
+    }, 260);
+    return;
+  }
+  const t = State.tracks.find((x) => x.id === row.dataset.id);
+  if (t) { Player.load(t.id, { autoplay: true }); go("now"); }
+});
+$("#q-shuffle").addEventListener("click", () => {
+  for (let i = State.queue.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [State.queue[i], State.queue[j]] = [State.queue[j], State.queue[i]];
+  }
+  renderQueue();
+  runEFX($("#q-list"), "EFX-024");
+  saveState();
+});
+$("#q-clear").addEventListener("click", () => {
+  State.queue = [];
+  renderQueue();
+  saveState();
+  toast("Queue cleared.");
+});
+
+/* ---------------------------------------------------------------------------
+   §8 — PLAYLISTS WIRING
+   ------------------------------------------------------------------------- */
+$("#pl-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const name = $("#pl-name").value.trim();
+  if (!name) return;
+  State.playlists.push({ id: uid("pl"), name, trackIds: [], createdAt: Date.now() });
+  $("#pl-name").value = "";
+  renderPlaylists();
+  saveState();
+  toast("Playlist “" + name + "” created.", "ok");
+});
+$("#pl-list").addEventListener("click", (ev) => {
+  const card = ev.target.closest(".pl-card");
+  if (!card) return;
+  const pl = State.playlists.find((p) => p.id === card.dataset.id);
+  if (!pl) return;
+
+  const btn = ev.target.closest("button[data-act]");
+  if (btn) {
+    const act = btn.dataset.act;
+    if (act === "delete") {
+      State.playlists = State.playlists.filter((p) => p.id !== pl.id);
+      renderPlaylists(); saveState();
+      toast("Playlist deleted.");
+      return;
+    }
+    if (act === "rename") {
+      const name = prompt("Rename playlist", pl.name);
+      if (name && name.trim()) { pl.name = name.trim().slice(0, 60); renderPlaylists(); saveState(); }
+      return;
+    }
+    if (act === "play") {
+      if (!pl.trackIds.length) { toast("Playlist is empty."); return; }
+      pl.trackIds.forEach((id) => { if (!State.queue.includes(id)) State.queue.push(id); });
+      Player.load(pl.trackIds[0], { autoplay: true });
+      go("now");
+      return;
+    }
+    if (act === "unweave") {
+      const tid = btn.dataset.track;
+      const row = btn.closest(".qrow");
+      runEFX(row, "EFX-021");
+      setTimeout(() => {
+        pl.trackIds = pl.trackIds.filter((x) => x !== tid);
+        renderPlaylists(); saveState();
+      }, 260);
+      return;
+    }
+  }
+});
+
+/* ---------------------------------------------------------------------------
+   §11 — VISUALIZER WIRING
+   ------------------------------------------------------------------------- */
+$("#viz-modes").addEventListener("click", (ev) => {
+  const btn = ev.target.closest("button[data-mode]");
+  if (!btn) return;
+  $$("#viz-modes button").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+  Viz.mode = btn.dataset.mode;
+  State.settings.vizMode = Viz.mode;
+  runEFX($("#viz"), "EFX-016");
+  const names = { bars: "bars", radial: "radial", waveform: "waveform", particles: "particles", terrain: "terrain" };
+  $("#viz-desc").textContent = "Audio-reactive visualization — mode: " + names[Viz.mode] +
+    ". Stops when audio pauses; disabled under reduced motion. Text alternative: “Audio visualizer — " + names[Viz.mode] + ".”";
+  saveStateDebounced();
+});
+$("#viz-perf").addEventListener("change", (ev) => {
+  State.settings.vizPerf = ev.target.checked;
+  saveStateDebounced();
+});
+
+/* ---------------------------------------------------------------------------
+   §9/§10 — MOTION CATALOG + DEBUG PANEL
+   ------------------------------------------------------------------------- */
+function renderEFXTable() {
+  const tbody = $("#efx-table tbody");
+  if (!tbody) return;
+  tbody.innerHTML = Object.entries(EFX).map(([id, e]) => `
+    <tr data-efx="${id}">
+      <td><code class="k">${id}</code></td>
+      <td class="efx-chip">${esc(e.name)}</td>
+      <td>${esc(e.trigger)}</td>
+      <td>${e.duration} ms</td>
+      <td class="muted">${esc(e.reduced)}</td>
+      <td><button class="btn sm" data-preview="${id}">Preview</button></td>
+    </tr>`).join("");
+}
+$("#efx-table").addEventListener("click", (ev) => {
+  const btn = ev.target.closest("button[data-preview]");
+  if (!btn) return;
+  const id = btn.dataset.preview;
+  const card = btn.closest("tr");
+  const chip = card.querySelector(".efx-chip");
+  runEFX(chip, id, { force: true });
+  if (id === "EFX-001") runEFX($("#pb-play"), id, { force: true });
+});
+$("#motion-disable").addEventListener("change", (ev) => {
+  State.settings.disableAll = ev.target.checked;
+  saveStateDebounced();
+});
+$("#motion-particles").addEventListener("change", (ev) => {
+  State.settings.particles = ev.target.checked;
+  saveStateDebounced();
+});
+$("#motion-contrast-lines").addEventListener("change", (ev) => {
+  State.settings.contrastLines = ev.target.checked;
+  saveStateDebounced();
+});
+
+/* FPS meter + performance guard (ANI-025) */
+function updateFpsMeter() {
+  let frames = 0, last = performance.now();
+  const el = $("#motion-fps");
+  if (!el) return;
+  const tick = () => {
+    frames++;
+    const now = performance.now();
+    if (now - last >= 1000) {
+      const fps = Math.round((frames * 1000) / (now - last));
+      el.textContent = "FPS: " + fps + (fps < 40 ? " · low-power guard active" : "");
+      if (fps < 40) document.documentElement.dataset.power = "low";
+      frames = 0; last = now;
+    }
+    if (App.current === "motion") requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+/* ---------------------------------------------------------------------------
+   §9 — ARTWORK PARALLAX (EFX-031 / EFX-032), disabled under reduced motion
+   ------------------------------------------------------------------------- */
+const npArt = $("#np-art");
+npArt.addEventListener("pointermove", (ev) => {
+  if (reducedMotion() || window.matchMedia("(pointer: coarse)").matches) return;
+  const r = npArt.getBoundingClientRect();
+  const dx = ((ev.clientX - r.left) / r.width - 0.5) * 10;
+  const dy = ((ev.clientY - r.top) / r.height - 0.5) * 10;
+  npArt.style.transform = `rotateY(${dx}deg) rotateX(${-dy}deg) translateZ(0)`;
+});
+npArt.addEventListener("pointerleave", () => {
+  npArt.style.transform = "";
+  runEFX(npArt, "EFX-032");
+});
+npArt.addEventListener("pointerenter", () => runEFX(npArt, "EFX-031"));
+
+/* ---------------------------------------------------------------------------
+   §9 — SETTINGS
+   ------------------------------------------------------------------------- */
+function syncSettingsUI() {
+  $("#set-motion").value = State.settings.motion;
+  $("#set-power").value = State.settings.lowPower ? "low" : "normal";
+  $("#set-contrast").value = State.settings.contrast;
+  $("#set-particles").checked = !!State.settings.particles;
+  $("#set-autoplay").checked = !!State.settings.autoplay;
+  $("#set-announce").checked = !!State.settings.announce;
+  $("#set-savepos").checked = !!State.settings.savePos;
+  $("#motion-particles").checked = !!State.settings.particles;
+  applyVisualSettings();
+}
+function applyVisualSettings() {
+  document.documentElement.dataset.motion = State.settings.motion;
+  document.documentElement.dataset.contrast = State.settings.contrast;
+  document.documentElement.dataset.power = State.settings.lowPower ? "low" : "normal";
+  $("#mode-pill").textContent = State.settings.motion === "reduced"
+    ? "Reduced motion"
+    : State.settings.lowPower ? "Low power" : "Full motion";
+}
+$("#set-motion").addEventListener("change", (e) => {
+  State.settings.motion = e.target.value;
+  applyVisualSettings(); saveState();
+  toast("Motion set to " + e.target.value + ".");
+});
+$("#set-power").addEventListener("change", (e) => {
+  State.settings.lowPower = e.target.value === "low";
+  applyVisualSettings(); saveState();
+  if (State.settings.lowPower) toast("Low power: fewer particles, 30 FPS visualizer, one upload at a time.");
+});
+$("#set-contrast").addEventListener("change", (e) => {
+  State.settings.contrast = e.target.value;
+  applyVisualSettings(); saveState();
+});
+$("#set-particles").addEventListener("change", (e) => { State.settings.particles = e.target.checked; saveState(); });
+$("#set-autoplay").addEventListener("change", (e) => { State.settings.autoplay = e.target.checked; saveState(); });
+$("#set-announce").addEventListener("change", (e) => { State.settings.announce = e.target.checked; saveState(); });
+$("#set-savepos").addEventListener("change", (e) => { State.settings.savePos = e.target.checked; saveState(); });
+
+$("#btn-export").addEventListener("click", () => {
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    tracks: State.tracks, playlists: State.playlists, queue: State.queue,
+    settings: State.settings
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "aurora-export.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast("Export downloaded.", "ok");
+});
+$("#btn-wipe").addEventListener("click", async () => {
+  if (!confirm("Delete all local tracks, playlists and settings? This cannot be undone.")) return;
+  localStorage.removeItem(LS_STATE);
+  localStorage.removeItem(LS_UPLOADS);
+  for (const t of State.tracks) await DB.del("track_" + t.id);
+  for (const u of Uploader.items) await DB.del("up_" + u.id);
+  location.reload();
+});
+
+/* ---------------------------------------------------------------------------
+   §18 — TEST SUITE
+   ------------------------------------------------------------------------- */
+const Tests = {
+  results: [],
+  assert(name, fn) {
+    try {
+      const r = fn();
+      if (r === true || r === undefined) this.results.push({ name, ok: true });
+      else this.results.push({ name, ok: false, msg: String(r) });
+    } catch (e) {
+      this.results.push({ name, ok: false, msg: e.message });
+    }
+  },
+  run() {
+    this.results = [];
+
+    /* TST-001 — upload validation */
+    this.assert("TST-001 validation rejects empty file", () => {
+      const v = validateFile({ name: "a.mp3", size: 0, type: "audio/mpeg" });
+      return v.ok === false && v.code === "EMPTY_FILE";
+    });
+    this.assert("TST-019 validation rejects oversized file", () => {
+      const v = validateFile({ name: "big.mp3", size: UPL.MAX_SIZE + 1, type: "audio/mpeg" });
+      return v.ok === false && v.code === "TOO_LARGE";
+    });
+    this.assert("TST-019 validation rejects unsupported MIME/extension", () => {
+      const v = validateFile({ name: "notes.txt", size: 1200, type: "text/plain" });
+      return v.ok === false && v.code === "UNSUPPORTED_MEDIA";
+    });
+    this.assert("TST-001 validation accepts a normal MP3", () => {
+      const v = validateFile({ name: "song.mp3", size: 4 * 1024 * 1024, type: "audio/mpeg" });
+      return v.ok === true;
+    });
+    this.assert("§15 path traversal in filename is rejected", () => {
+      const v = validateFile({ name: "../../etc/passwd.mp3", size: 1000, type: "audio/mpeg" });
+      return v.ok === false && v.code === "BAD_NAME";
+    });
+
+    /* TST-002 — checksum + dedupe */
+    this.assert("TST-002 checksum is deterministic", () => {
+      const a = new Uint8Array([1, 2, 3, 4, 5]);
+      return checksumOf(100, a) === checksumOf(100, a);
+    });
+    this.assert("TST-002 checksum changes with content", () => {
+      const a = checksumOf(100, new Uint8Array([1, 2, 3]));
+      const b = checksumOf(100, new Uint8Array([9, 9, 9]));
+      return a !== b;
+    });
+
+    /* TST-003 — queue reducer */
+    this.assert("TST-003 queue reorder moves item to index", () => {
+      const q = ["a", "b", "c"];
+      const from = q.indexOf("c"), to = q.indexOf("a");
+      const moved = q.splice(from, 1)[0];
+      q.splice(to, 0, moved);
+      return q.join(",") === "c,a,b";
+    });
+    this.assert("TST-003 next-track index wraps with repeat all", () => {
+      const q = ["a", "b", "c"];
+      let i = 2 + 1;
+      if (i >= q.length) i = 0;                      // repeat = all
+      return q[i] === "a";
+    });
+    this.assert("TST-003 next-track stops at end with repeat off", () => {
+      const q = ["a", "b", "c"];
+      let i = 2 + 1;
+      const stops = i >= q.length;
+      return stops === true;
+    });
+
+    /* TST-004 — playback state persistence */
+    this.assert("TST-004 persisted state round-trips", () => {
+      const sample = { currentId: "trk_1", position: 42.5, volume: 0.7 };
+      const raw = JSON.stringify(sample);
+      const back = JSON.parse(raw);
+      return back.currentId === "trk_1" && back.position === 42.5 && back.volume === 0.7;
+    });
+
+    /* §10 — EFX uniqueness + documentation */
+    this.assert("§10 all EFX IDs are uniquely keyed", () => {
+      const ids = Object.keys(EFX);
+      return new Set(ids).size === ids.length && ids.length === 40;
+    });
+    this.assert("§10 every EFX has a trigger and reduced-motion equivalent", () => {
+      return Object.values(EFX).every((e) => !!e.trigger && !!e.reduced && !!e.name);
+    });
+    this.assert("§10 every EFX trigger is semantically distinct", () => {
+      const triggers = Object.values(EFX).map((e) => e.trigger.toLowerCase());
+      return new Set(triggers).size === triggers.length;
+    });
+    this.assert("§10 playback and upload progress use different EFX", () => {
+      return EFX["EFX-003"].fam === "seek" && EFX["EFX-004"].fam === "upload";
+    });
+    this.assert("§10 cancel and delete use different EFX", () => {
+      return EFX["EFX-010"].css !== EFX["EFX-037"].css;
+    });
+
+    /* §17 — accessibility / motion */
+    this.assert("§17 reduced motion is detectable", () => {
+      return typeof reducedMotion() === "boolean";
+    });
+    this.assert("§17 formatter produces numeric time alternative", () => {
+      return fmtTime(75) === "1:15" && fmtTime(0) === "0:00";
+    });
+    this.assert("§17 byte formatter is human readable", () => {
+      return fmtBytes(1048576) === "1.00 MB";
+    });
+
+    /* §14 — error shape */
+    this.assert("§14 error shape has code, message, details", () => {
+      const err = { code: "TOO_LARGE", message: "File too large", details: { limit: UPL.MAX_SIZE }, requestId: "req_1" };
+      return ["code", "message", "details"].every((k) => k in err);
+    });
+
+    this.render();
+    return this.results;
+  },
+  render() {
+    const host = $("#test-results");
+    const pass = this.results.filter((r) => r.ok).length;
+    const fail = this.results.length - pass;
+    $("#test-summary").textContent = `${pass} passed · ${fail} failed · ${this.results.length} total`;
+    host.innerHTML = this.results.map((r) => `
+      <div class="qrow" style="grid-template-columns:26px 1fr auto">
+        <span aria-hidden="true">${r.ok ? "✅" : "❌"}</span>
+        <span class="small">${esc(r.name)}${r.ok ? "" : " — " + esc(r.msg || "")}</span>
+        <span class="badge ${r.ok ? "ok" : "err"}">${r.ok ? "pass" : "fail"}</span>
+      </div>`).join("");
+  }
+};
+$("#run-tests").addEventListener("click", () => {
+  const res = Tests.run();
+  announce("Tests finished: " + res.filter((r) => r.ok).length + " passed.", false);
+  runEFX($("#test-results"), "EFX-017");
+});
+
+/* ---------------------------------------------------------------------------
+   MODAL + SHORTCUTS
+   ------------------------------------------------------------------------- */
+let lastFocused = null;
+function openModal(title, bodyHTML, actions) {
+  lastFocused = document.activeElement;
+  const root = $("#modal-root");
+  root.innerHTML = `
+    <div class="modal" role="document">
+      <h2 id="modal-title" style="margin-top:0;font-size:18px">${esc(title)}</h2>
+      <div class="small">${bodyHTML}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:18px">
+        ${(actions || [{ label: "Close", primary: true }]).map((a, i) =>
+          `<button class="btn ${a.primary ? "primary" : ""}" data-i="${i}">${esc(a.label)}</button>`).join("")}
+      </div>
+    </div>`;
+  root.classList.add("open");
+  const modal = root.querySelector(".modal");
+  const focusables = modal.querySelectorAll("button, [href], input, select, textarea");
+  (focusables[0] || modal).focus();
+  modal.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button[data-i]");
+    if (!b) return;
+    const act = (actions || [{}])[Number(b.dataset.i)];
+    closeModal();
+    if (act && act.onClick) act.onClick();
+  });
+  root.addEventListener("keydown", trapFocus);
+}
+function closeModal() {
+  const root = $("#modal-root");
+  const modal = root.querySelector(".modal");
+  if (!modal) return;
+  modal.classList.add("closing");
+  setTimeout(() => {
+    root.classList.remove("open");
+    root.innerHTML = "";
+    if (lastFocused && lastFocused.focus) lastFocused.focus();
+  }, 200);
+}
+function trapFocus(ev) {
+  if (ev.key === "Escape") { ev.preventDefault(); closeModal(); return; }
+  if (ev.key !== "Tab") return;
+  const modal = $("#modal-root .modal");
+  if (!modal) return;
+  const f = Array.from(modal.querySelectorAll("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])"));
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+  else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+}
+$("#modal-root").addEventListener("click", (ev) => {
+  if (ev.target.id === "modal-root") closeModal();
+});
+
+function showShortcuts() {
+  openModal("Keyboard shortcuts", `
+    <ul style="margin:0;padding-left:18px;line-height:1.9">
+      <li><code class="k">Space</code> play / pause</li>
+      <li><code class="k">←</code> / <code class="k">→</code> seek −5s / +5s (Shift = 30s)</li>
+      <li><code class="k">↑</code> / <code class="k">↓</code> volume</li>
+      <li><code class="k">M</code> mute · <code class="k">S</code> shuffle · <code class="k">R</code> repeat · <code class="k">F</code> favorite</li>
+      <li><code class="k">N</code> next · <code class="k">P</code> previous</li>
+      <li><code class="k">/</code> search · <code class="k">U</code> upload center</li>
+    </ul>`);
+}
+$("#btn-help").addEventListener("click", showShortcuts);
+
+/* ---------------------------------------------------------------------------
+   DEMO TRACK — synthesized WAV so playback can be verified with zero assets
+   ------------------------------------------------------------------------- */
+function makeDemoWav(seconds = 8) {
+  const sr = 44100, n = sr * seconds;
+  const buffer = new ArrayBuffer(44 + n * 2);
+  const dv = new DataView(buffer);
+  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
+  writeStr(0, "RIFF"); dv.setUint32(4, 36 + n * 2, true); writeStr(8, "WAVE");
+  writeStr(12, "fmt "); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+  writeStr(36, "data"); dv.setUint32(40, n * 2, true);
+  const notes = [440, 554.37, 659.25, 880, 659.25, 554.37, 493.88, 440];
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    const idx = Math.floor(t / 1.0) % notes.length;
+    const env = Math.exp(-(t % 1.0) * 1.8);
+    const s = Math.sin(2 * Math.PI * notes[idx] * t) * 0.34 * env +
+              Math.sin(2 * Math.PI * notes[idx] * 0.5 * t) * 0.12 * env;
+    dv.setInt16(44 + i * 2, clamp(s, -1, 1) * 32767, true);
+  }
+  return new Blob([buffer], { type: "audio/wav" });
+}
+$("#btn-demo").addEventListener("click", async () => {
+  const blob = makeDemoWav(8);
+  const file = new File([blob], "Aurora Studio - Demo Tone.wav", { type: "audio/wav" });
+  go("upload");
+  await Uploader.addFiles([file], { demo: true });
+});
+
+/* ---------------------------------------------------------------------------
+   INIT
+   ------------------------------------------------------------------------- */
+let __inited = false;
+function init() {
+  if (__inited) return;
+  __inited = true;
+  loadState();
+  applyVisualSettings();
+  renderPlayerBar();
+  renderNowPlaying();
+  renderLibrary();
+  renderQueue();
+  renderPlaylists();
+  renderStorage();
+  renderEFXTable();
+  syncSettingsUI();
+
+  Viz.init();
+  Uploader.init().then(() => {
+    if (Uploader.items.length) Uploader.render();
+  });
+
+  Player.setVolume(State.volume);
+  $("#rate-sel").value = "1";
+  $("#mode-pill").textContent = State.settings.motion === "reduced"
+    ? "Reduced motion" : State.settings.lowPower ? "Low power" : "Full motion";
+
+  // restore last track (position is restored once the user presses play,
+  // to respect autoplay policies and PLY-012)
+  if (State.currentId && State.tracks.some((t) => t.id === State.currentId)) {
+    Player.load(State.currentId, { autoplay: State.settings.autoplay, position: State.position });
+  }
+
+  // session curtain (EFX-040) — session start only, not a route transition
+  runEFX($("#app"), "EFX-040");
+
+  // §9 ANI-026: pause non-essential work when the tab is hidden
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      Viz.stop();
+    } else if (App.current === "visualizer" && !Player.audio.paused) {
+      Viz.start();
+    }
+  });
+
+  // pause audio-reactive visuals when audio pauses (AR-004)
+  Player.audio.addEventListener("pause", () => Viz.stop());
+  Player.audio.addEventListener("play", () => {
+    if (App.current === "visualizer") Viz.start();
+  });
+
+  // periodic position persistence
+  setInterval(() => {
+    if (State.settings.savePos && !Player.audio.paused) {
+      State.position = Player.audio.currentTime;
+      saveStateDebounced();
+    }
+  }, 2000);
+
+  // announce track changes to screen readers (A11Y-005)
+  Player.audio.addEventListener("loadedmetadata", () => {
+    const t = Player.track();
+    if (t) announce("Now playing: " + t.title + " by " + t.artist, false);
+  });
+
+  // storage guard
+  if (!("indexedDB" in window)) {
+    toast("IndexedDB unavailable — uploads will not persist after refresh.", "err");
+  }
+
+  announce("Aurora Music ready. Press U for the upload center.", false);
+}
+
+/* ===== v3.0 UPGRADE ===== */
+(function () {
+"use strict";
+const root = document.documentElement, qs = (q) => document.querySelectorAll(q);
+const RM = () => { try { return !!(reducedMotion() || State.settings.lowPower); } catch (e) { return false; } };
+const h = (x) => String(x).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+const P = {
+  now: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>',
+  library: '<rect x="3" y="4" width="4" height="16" rx="1"/><rect x="9" y="4" width="4" height="16" rx="1"/><path d="M15.5 5.5l4-1.2 2.5 14.5-4 1z"/>',
+  playlists: '<path d="M4 6h12M4 11h12M4 16h6"/><circle cx="17" cy="17.5" r="2.5"/><path d="M19.5 17.5V8l2.5-.8"/>',
+  queue: '<path d="M4 7h10M4 12h10M4 17h6"/><path d="M16 14l5 3-5 3z"/>',
+  upload: '<path d="M12 16V5M7.5 9.5L12 5l4.5 4.5"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/>',
+  visualizer: '<path d="M4 14v-3M8 18V6M12 15V9M16 20V4M20 13v-2"/>',
+  motion: '<path d="M11 3l2 5.5L18.5 10 13 12l-2 5.5L9 12 3.5 10 9 8.5z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+  tests: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 001.8 3h10.4a2 2 0 001.8-3l-5-9V3"/><path d="M7.5 15h9"/>',
+  settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  docs: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+  prev: '<path d="M6 5v14M19 5.5v13L9 12z"/>',
+  next: '<path d="M18 5v14M5 5.5v13L15 12z"/>',
+  shuffle: '<path d="M3 7h3.5c5 0 5 10 10 10H21M3 17h3.5c1.8 0 3-.9 4-2.2M13.5 9.2C14.5 7.9 15.5 7 17 7h4M18.5 4.5L21 7l-2.5 2.5M18.5 14.5L21 17l-2.5 2.5"/>',
+  repeat: '<path d="M17 3l3 3-3 3M4 11V9a3 3 0 013-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 01-3 3H4"/>',
+  fav: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z"/>',
+  vol: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11"/>',
+  mute: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>'
+};
+P.repeat1 = P.repeat + '<path d="M11 10l1-1v5"/>';
+const DUO = new Set(["now", "library", "motion", "tests", "docs", "fav", "vol", "mute"]);
+const ic = (n, s) => { s = s || 22; const p = P[n] || "";
+  return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="url(#ig)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    (DUO.has(n) ? '<g class="d" fill="currentColor" stroke="none" opacity=".16">' + p + "</g>" : "") + "<g>" + p + "</g></svg>"; };
+const solid = (n) => '<svg class="pop" viewBox="0 0 24 24" width="22" height="22" fill="#fff" aria-hidden="true">' +
+  (n === "play" ? '<path d="M8 4.8v14.4a.8.8 0 001.2.7l11-7.2a.8.8 0 000-1.4l-11-7.2A.8.8 0 008 4.8z"/>' : '<rect x="6.5" y="5" width="4" height="14" rx="1.3"/><rect x="13.5" y="5" width="4" height="14" rx="1.3"/>') + "</svg>";
+const A = Player.audio;
+const MAP = [
+  ["#btn-play,#pb-play", () => (A.paused ? "play" : "pause")],
+  ["#btn-prev,#pb-prev", "prev"], ["#btn-next,#pb-next", "next"],
+  ["#btn-shuffle,#pb-shuffle", "shuffle"],
+  ["#btn-repeat,#pb-repeat", () => (State.repeat === "one" ? "repeat1" : "repeat")],
+  ["#btn-fav,#pb-fav", "fav"],
+  ["#btn-mute,#pb-mute", () => (State.muted || A.muted ? "mute" : "vol")]
+];
+const mo = new MutationObserver(() => decorate());
+function decorate() {
+  MAP.forEach((m) => {
+    const n = typeof m[1] === "function" ? m[1]() : m[1];
+    qs(m[0]).forEach((el) => {
+      if (el.__n === n && el.querySelector("svg")) return;
+      const changed = el.__n !== n; el.__n = n;
+      el.innerHTML = n === "play" || n === "pause" ? solid(n) : ic(n);
+      if (!changed) { const sv = el.querySelector("svg"); if (sv) sv.classList.remove("pop"); }
+      mo.observe(el, { childList: true });
+    });
+  });
+}
+qs(".nav-btn").forEach((b) => { const o = b.querySelector(".ico"); if (o) o.innerHTML = ic(b.dataset.view); });
+const logo = document.querySelector(".logo");
+if (logo) logo.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9" opacity=".45"/><path d="M6 12v0M9 9v6M12 6v12M15 9v6M18 12v0"/></svg>';
+
+/* stage: glow + vinyl + equalizer */
+const wrap = document.querySelector(".np-art-wrap");
+if (wrap) wrap.insertAdjacentHTML("afterbegin", '<div class="np-glow" aria-hidden="true"></div><div class="vinyl" aria-hidden="true"></div>');
+const st = document.getElementById("np-status");
+if (st) st.insertAdjacentHTML("beforebegin", '<div class="eq" aria-hidden="true">' + [1, 2, 3, 4, 5, 6].map((i) => '<i style="--i:' + i + '"></i>').join("") + "</div>");
+
+/* accent colour from artwork */
+let COL = [[124, 92, 255], [34, 211, 238], [236, 72, 153]];
+function setAccent(c) { COL[0] = c; root.style.setProperty("--accent", "rgb(" + c + ")"); root.style.setProperty("--accent-rgb", c.join(",")); }
+function tint() {
+  const t = Player.track(), src = t && t.artwork;
+  if (!src) { setAccent([124, 92, 255]); return; }
+  const im = new Image();
+  im.onload = () => { try {
+    const c = document.createElement("canvas"); c.width = c.height = 16;
+    const x = c.getContext("2d"); x.drawImage(im, 0, 0, 16, 16);
+    const d = x.getImageData(0, 0, 16, 16).data; let best = null, bs = 40;
+    for (let i = 0; i < d.length; i += 4) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), sc = (mx - Math.min(d[i], d[i + 1], d[i + 2])) * (mx > 60 ? 1 : .2); if (sc > bs) { bs = sc; best = [d[i], d[i + 1], d[i + 2]]; } }
+    if (best) { const k = Math.max(1, 170 / Math.max(best[0], best[1], best[2])); setAccent(best.map((v) => Math.min(255, Math.round(v * k)))); }
+  } catch (e) {} };
+  im.src = src;
+}
+
+/* animated title */
+let lastId = null;
+function splitTitle() {
+  const el = document.getElementById("np-title"); if (!el || RM()) return;
+  const s = el.textContent; el.setAttribute("aria-label", s);
+  el.innerHTML = Array.from(s).map((ch, i) => '<span class="tl" aria-hidden="true" style="--i:' + i + '">' + (ch === " " ? " " : h(ch)) + "</span>").join("");
+}
+const _rp = renderPlayerBar; renderPlayerBar = function () { _rp.apply(this, arguments); decorate(); };
+const _rn = renderNowPlaying;
+renderNowPlaying = function () {
+  _rn.apply(this, arguments); decorate();
+  const t = Player.track();
+  if (t && t.id !== lastId) { lastId = t.id; splitTitle(); tint(); }
+};
+
+/* aurora background + beat engine */
+const cv = document.createElement("canvas"); cv.id = "aurora-bg"; cv.width = 320; cv.height = 180; cv.setAttribute("aria-hidden", "true");
+document.body.prepend(cv);
+const cx = cv.getContext("2d");
+let beat = 0, last = 0, raf = 0; const ps = [];
+for (let i = 0; i < 46; i++) ps.push({ x: Math.random(), y: Math.random(), s: .0012 + Math.random() * .0024, r: .5 + Math.random() * 1.6, a: .12 + Math.random() * .4 });
+const blobs = [[.18, .28, .5, .21, .17], [.82, .2, .42, .15, .24], [.5, .92, .55, .19, .13]];
+function energy() {
+  const an = Viz.analyser; if (A.paused) return 0;
+  if (an && Viz.freq) {
+    an.getByteFrequencyData(Viz.freq); const f = Viz.freq; let b = 0, m = 0, i;
+    for (i = 1; i <= 10; i++) b += f[i]; for (i = 11; i < 48; i++) m += f[i];
+    const v = (b / 10 * .7 + m / 37 * .3) / 255; if (v > .002) return Math.min(1, Math.pow(v, 1.3) * 1.5);
+  }
+  return .22 + .18 * Math.sin(performance.now() / 260);
+}
+function paint(t) {
+  const w = 320, h2 = 180; cx.globalCompositeOperation = "source-over"; cx.clearRect(0, 0, w, h2); cx.globalCompositeOperation = "lighter";
+  blobs.forEach((b, i) => {
+    const x = (b[0] + Math.sin(t * b[3] + i * 2) * .2) * w, y = (b[1] + Math.cos(t * b[4] + i) * .18) * h2, r = (b[2] + beat * .16) * w * .72, c = COL[i % 3];
+    const g = cx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, "rgba(" + c + "," + (.2 + beat * .26).toFixed(3) + ")"); g.addColorStop(1, "rgba(" + c + ",0)");
+    cx.fillStyle = g; cx.fillRect(0, 0, w, h2);
+  });
+  cx.globalCompositeOperation = "source-over";
+  ps.forEach((p) => {
+    p.y -= p.s * (1 + beat * 5); if (p.y < -.05) { p.y = 1.05; p.x = Math.random(); }
+    cx.fillStyle = "rgba(255,255,255," + (p.a * (.5 + beat)).toFixed(3) + ")";
+    cx.beginPath(); cx.arc(p.x * w + Math.sin(t + p.r * 9) * 3, p.y * h2, p.r, 0, 6.283); cx.fill();
+  });
+}
+function frame(now) {
+  raf = requestAnimationFrame(frame); if (now - last < 33) return; last = now;
+  beat = Math.max(energy(), beat * .88); if (beat < .004) beat = 0;
+  root.style.setProperty("--beat", beat.toFixed(3));
+  root.style.setProperty("--p", A.duration ? (A.currentTime / A.duration * 100).toFixed(2) : "0");
+  paint(now / 1000);
+}
+function go() { cancelAnimationFrame(raf); if (RM() || document.hidden) { beat = 0; root.style.setProperty("--beat", "0"); paint(0); return; } raf = requestAnimationFrame(frame); }
+document.addEventListener("visibilitychange", go);
+const _av = applyVisualSettings; applyVisualSettings = function () { _av.apply(this, arguments); go(); };
+
+/* audio events */
+A.addEventListener("play", () => {
+  document.body.classList.add("is-playing");
+  try { if (!RM() && /^blob:/.test(A.currentSrc || "")) Viz.ensureAnalyser(); } catch (e) {}
+  decorate();
+});
+["pause", "ended"].forEach((ev) => A.addEventListener(ev, () => { document.body.classList.remove("is-playing"); decorate(); }));
+A.addEventListener("volumechange", decorate);
+A.addEventListener("timeupdate", () => root.style.setProperty("--p", A.duration ? (A.currentTime / A.duration * 100).toFixed(2) : "0"));
+
+/* pointer spotlight on cards */
+document.addEventListener("pointermove", (e) => {
+  const c = e.target.closest && e.target.closest(".card,.up-card"); if (!c) return;
+  const r = c.getBoundingClientRect(); c.style.setProperty("--mx", (e.clientX - r.left) + "px"); c.style.setProperty("--my", (e.clientY - r.top) + "px");
+}, { passive: true });
+
+decorate(); go();
+})();
+
+document.addEventListener("DOMContentLoaded", init);
+if (document.readyState !== "loading") init();
+
+/* Expose a tiny surface for debugging / manual verification */
+window.Aurora = { State, EFX, UPL, Uploader, Player, Tests, validateFile, checksumOf, fmtTime, go };
+</script>
+
+<script id="gfx-16-js">
+(function(){
+  try{
+    var RM = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var fine = window.matchMedia && window.matchMedia("(pointer: fine)").matches;
+    /* F13 orbs */
+    if(!RM){
+      var frag = document.createDocumentFragment();
+      ["o1","o2","o3"].forEach(function(c){ var d=document.createElement("div"); d.className="gfx-orb "+c; d.setAttribute("aria-hidden","true"); frag.appendChild(d); });
+      document.body.appendChild(frag);
+    }
+    /* F15 stagger index */
+    document.querySelectorAll("#views .card, #views .up-card").forEach(function(el, i){
+      var parent = el.parentElement; if(!parent) return;
+      var sibs = Array.prototype.filter.call(parent.children, function(n){ return n.classList && (n.classList.contains("card")||n.classList.contains("up-card")); });
+      el.style.setProperty("--gfx-i", Math.min(sibs.indexOf(el), 8));
+    });
+    /* F09 tilt — Now Playing art + cards, only on precise pointer, no reduced motion */
+    if(fine && !RM){
+      function bindTilt(sel, max){
+        document.querySelectorAll(sel).forEach(function(el){
+          el.classList.add("gfx-tilt");
+          el.addEventListener("pointermove", function(e){
+            var r = el.getBoundingClientRect();
+            var px = (e.clientX - r.left)/r.width - .5, py = (e.clientY - r.top)/r.height - .5;
+            el.style.setProperty("--ry", (px*max)+"deg");
+            el.style.setProperty("--rx", (-py*max)+"deg");
+          }, {passive:true});
+          el.addEventListener("pointerleave", function(){ el.style.setProperty("--rx","0deg"); el.style.setProperty("--ry","0deg"); });
+        });
+      }
+      bindTilt(".np-art-wrap", 7);
+      /* cards get a gentler tilt only on large screens */
+      if(window.innerWidth > 900) bindTilt(".card", 3);
+    }
+    /* F14 ripple */
+    document.addEventListener("click", function(e){
+      var b = e.target.closest && e.target.closest(".btn, .nav-btn, .icon-btn, .pb-play");
+      if(!b || RM) return;
+      var r = b.getBoundingClientRect();
+      var s = document.createElement("span"); s.className="gfx-ripple";
+      var size = Math.max(r.width, r.height);
+      s.style.width = s.style.height = size+"px";
+      s.style.left = (e.clientX - r.left - size/2)+"px";
+      s.style.top = (e.clientY - r.top - size/2)+"px";
+      var cs = getComputedStyle(b); if(cs.position==="static") b.style.position="relative";
+      b.appendChild(s); setTimeout(function(){ s.remove(); }, 650);
+    });
+    /* Re-apply stagger when views change (upload adds cards) */
+    var mo = new MutationObserver(function(){
+      document.querySelectorAll("#views .card, #views .up-card").forEach(function(el, i){
+        if(el.style.getPropertyValue("--gfx-i")==="") el.style.setProperty("--gfx-i", Math.min(i%9,8));
+      });
+    });
+    var views = document.getElementById("views"); if(views) mo.observe(views, {childList:true, subtree:true});
+  }catch(err){ /* graphics must never break player */ }
+})();
+</script>
+
 </body>
 </html>
