@@ -1,119 +1,108 @@
-# Aurora Music · v3.1 GFX-16
+# Aurora Music · v3.2 GFX-18
 
-**یک پلیر موسیقی کامل، تک‌فایلی و کاملاً سمت کلاینت**
+**Full-featured, single-file, client-side music player**
 
-Aurora Music یک اپلیکیشن وب پیشرفته برای پخش موسیقی است که همه چیز را در یک فایل HTML واحد ارائه می‌دهد. بدون نیاز به بیلد، بدون سرور، بدون وابستگی خارجی.
-
----
-
-## چرا این پروژه؟
-
-این پروژه را به گیت‌هاب اضافه کردم چون:
-
-- یک **نمونه واقعی و قابل اجرا** از یک اپلیکیشن پیچیده فرانت‌اند است
-- نشان‌دهنده توانایی ساخت UI مدرن، سیستم انیمیشن منظم، آپلود رزومیبل، ویژوالایزر صوتی و دسترسی‌پذیری است
-- برای کسانی که می‌خواهند ببینند یک Music Player حرفه‌ای بدون فریم‌ورک سنگین چگونه ساخته می‌شود، منبع بسیار خوبی است
-- پتانسیل جذب ستاره و توجه دارد چون هم کاربردی است و هم از نظر فنی عمیق
+A complete music application that runs entirely in the browser — no build step, no backend, no external dependencies.
 
 ---
 
-## ویژگی‌های اصلی
+## What's New in v3.2
 
-### پخش موسیقی
-- پخش کامل با کنترل‌های حرفه‌ای (Play / Pause / Next / Prev)
-- Shuffle، Repeat (off / all / one)
-- کنترل سرعت پخش (0.75× تا 2×)
-- Sleep Timer
-- ذخیره موقعیت پخش
-- Media Session API (کنترل از لاک‌اسکرین و کیبورد سیستم)
-
-### کتابخانه و پلی‌لیست
-- کتابخانه با جستجو، فیلتر هنرمند و ژانر، مرتب‌سازی
-- نمایش لیستی و شبکه‌ای
-- ایجاد و مدیریت پلی‌لیست
-- صف پخش با قابلیت کشیدن و رها کردن (Drag & Drop)
-
-### مرکز آپلود پیشرفته
-- آپلود فایل و فولدر
-- آپلود از URL
-- آپلود تکه‌تکه (Chunked) و قابل ازسرگیری (Resumable)
-- تشخیص فایل تکراری با checksum
-- استخراج متادیتا (ID3) و کاور آهنگ
-- استخراج waveform و loudness
-- پیشرفت لحظه‌ای، pause / resume / cancel / retry
-
-### ویژوالایزر
-- ۵ حالت مختلف: Bars، Radial، Waveform، Particles، Terrain
-- واکنش‌پذیر به صدا (Audio-reactive)
-- حالت عملکرد پایین (Performance mode)
-
-### سیستم انیمیشن (Motion Catalog)
-- بیش از ۴۰ افکت با شناسه یکتا (EFX-001 تا EFX-040)
-- هر افکت یک trigger مشخص دارد
-- پشتیبانی کامل از `prefers-reduced-motion`
-- حالت Low Power و High Contrast
-
-### دسترسی‌پذیری (Accessibility)
-- پشتیبانی کیبورد کامل
-- Screen reader announcements
-- Focus visible و skip link
-- حالت کنتراست بالا
-- معادل‌های غیرحرکتی برای همه انیمیشن‌ها
+- Adaptive accent colour extracted from album artwork
+- Improved sleep timer with fade-out
+- Command palette (`Ctrl/Cmd + K`)
+- Better Media Session support (seek ±10s, position reporting)
+- Rotating artwork ring while playing
+- Glass polish and micro-interaction improvements
+- Bug fixes and stability improvements
 
 ---
 
-## نحوه اجرا
+## Features
 
-فقط فایل را در مرورگر باز کنید:
+### Player
+- Full playback controls (play, pause, next, previous)
+- Shuffle & Repeat (off / all / one)
+- Playback speed control
+- Sleep timer with automatic fade-out
+- Volume + mute
+- Media Session API (lock screen / system controls)
+- Remembers last position
+
+### Library & Playlists
+- Search, filter by artist/genre, sorting
+- List & grid views
+- Create and manage playlists
+- Drag-and-drop queue reordering
+
+### Upload Center
+- Drag & drop, folder select, URL import
+- Chunked + resumable uploads
+- Duplicate detection via checksum
+- ID3 metadata + artwork extraction
+- Waveform & loudness analysis
+
+### Visualizer
+- 5 modes: Bars, Radial, Waveform, Particles, Terrain
+- Audio-reactive
+- Performance mode
+
+### Motion & Accessibility
+- 40+ unique EFX animations with clear triggers
+- Full `prefers-reduced-motion` support
+- High contrast mode
+- Keyboard-first navigation + screen reader announcements
+
+---
+
+## How to Run
+
+1. Download `Aurora-Music-v3.2-GFX18.html`
+2. Open it in any modern browser
+
+Or serve it:
 
 ```bash
-# یا با یک سرور ساده
 npx serve .
 ```
 
-هیچ بیلد یا نصب پکیجی لازم نیست.
+No installation or build required.
 
 ---
 
-## ساختار فایل
+## Keyboard Shortcuts
 
-- `Aurora-Music-v3.1-GFX16.html` → کل اپلیکیشن (تک‌فایل)
-
-همه چیز داخل همین یک فایل است: HTML + CSS + JavaScript.
-
----
-
-## کلیدهای میانبر
-
-| کلید | عملکرد |
-|------|--------|
-| `Space` | پخش / توقف |
-| `←` / `→` | جلو و عقب ۵ ثانیه (با Shift: ۳۰ ثانیه) |
-| `↑` / `↓` | تنظیم صدا |
+| Key | Action |
+|-----|--------|
+| `Space` | Play / Pause |
+| `←` / `→` | Seek ±5s (Shift = ±30s) |
+| `0-9` | Seek to 0%–90% |
+| `↑` / `↓` | Volume |
 | `M` | Mute |
 | `S` | Shuffle |
 | `R` | Repeat |
 | `F` | Favorite |
-| `N` / `P` | آهنگ بعدی / قبلی |
-| `/` | جستجو |
-| `U` | مرکز آپلود |
+| `N` / `P` | Next / Previous |
+| `[` / `]` | Decrease / Increase speed |
+| `/` | Focus search |
+| `U` | Upload Center |
+| `Ctrl/Cmd + K` | Command Palette |
 
 ---
 
-## نکات فنی
+## Technical Notes
 
-- ذخیره‌سازی محلی با `localStorage` + `IndexedDB`
-- هیچ داده‌ای به سرور ارسال نمی‌شود
-- استخراج ID3 و artwork در سمت کلاینت
-- سیستم تست داخلی (Test Suite)
-- کاملاً واکنش‌گرا (Responsive)
-
----
-
-## مجوز
-
-MIT (قابل استفاده و تغییر آزادانه)
+- Everything is stored locally (`localStorage` + `IndexedDB`)
+- No data is sent to any server
+- Single HTML file contains all CSS + JavaScript
+- Works offline after first load
 
 ---
 
-اگر این پروژه براتون مفید بود، ستاره دادن کمک بزرگی است.
+## License
+
+MIT
+
+---
+
+**Star the repo** if you find it useful.
